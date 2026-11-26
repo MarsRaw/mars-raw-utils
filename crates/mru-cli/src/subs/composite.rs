@@ -109,7 +109,7 @@ impl RunnableSubcommand for Composite {
             },
         };
 
-        let canvas = create_composite(CompositeOptions {
+        let canvas = create_composite(&CompositeOptions {
             in_files,
             anaglyph: self.anaglyph,
             azimuth_rotation,

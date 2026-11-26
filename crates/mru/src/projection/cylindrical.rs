@@ -1,21 +1,18 @@
-use std::str::FromStr as _;
-
 use crate::{
     composite::{CompositeOptions, ExtentCont, ProjectionCont},
-    enums::{Eye, Instrument, Projection},
+    enums::Projection,
     marsimage::MarsImage,
     prelude::WrapCylindrical as _,
-    util,
+    projection::mappingcanvas::{MapExtent, MappingCanvas},
 };
-use anyhow::{Result, anyhow, bail};
+use anyhow::{Error, Result, anyhow, bail};
 use sciimg::{
     camera::{
         cahvore::Cahvore,
         model::{ImageCoordinate, LookVector},
     },
-    drawable::{Drawable, Point, Triangle},
+    drawable::{Drawable, Triangle},
     image::Image,
-    path,
     quaternion::Quaternion,
     vector::Vector,
 };
@@ -23,8 +20,9 @@ use std::f64::consts::{FRAC_PI_2, FRAC_PI_4};
 
 static SPHERE_RADIUS: f64 = 100.0;
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd, Default)]
 pub enum CylMap {
+    #[default]
     Equirectangular,
     Perspective,
     EqualArea,
@@ -90,6 +88,21 @@ pub struct CylindricalMapExtent {
     pub width: usize,
     pub height: usize,
     pub degrees_per_pixel: f64,
+    pub cyl_map: CylMap,
+}
+
+impl MapExtent for CylindricalMapExtent {
+    type Error = Error;
+
+    fn create_new_from_files(
+        options: &CompositeOptions,
+        quat: &Option<Quaternion>,
+    ) -> Result<Self, Self::Error>
+    where
+        Self: Sized,
+    {
+        CylindricalMapExtent::new_from_files(&options.in_files, quat, options.projection)
+    }
 }
 
 impl Default for CylindricalMapExtent {
@@ -102,6 +115,7 @@ impl Default for CylindricalMapExtent {
             width: 0,
             height: 0,
             degrees_per_pixel: 0.0,
+            cyl_map: CylMap::default(),
         }
     }
 }
@@ -207,10 +221,16 @@ impl CylindricalMapExtent {
 
     pub fn new_from_files(
         input_files: &[String],
-        quat: Option<Quaternion>,
-        cyl_map: CylMap,
+        quat: &Option<Quaternion>,
+        projection: ProjectionCont,
     ) -> Result<CylindricalMapExtent> {
-        let mut context = CylindricalMapExtent::default();
+        let mut extent = CylindricalMapExtent {
+            cyl_map: match projection {
+                ProjectionCont::Cylindrical(cyl_map) => cyl_map,
+                _ => return Err(anyhow!("Unsupported projection type passed to cylindrical")),
+            },
+            ..Default::default()
+        };
 
         input_files.iter().try_for_each(|input_file| {
             let img = match MarsImage::open(input_file) {
@@ -219,15 +239,15 @@ impl CylindricalMapExtent {
             };
 
             let map_extent =
-                CylindricalMapExtent::determine_map_extent_for_image(&img, &quat, cyl_map)?;
-            context.union(&map_extent);
+                CylindricalMapExtent::determine_map_extent_for_image(&img, quat, extent.cyl_map)?;
+            extent.union(&map_extent);
             Ok(())
         })?;
 
-        context.wrap_coord_extents();
-        context.dimensions_from_extents();
+        extent.wrap_coord_extents();
+        extent.dimensions_from_extents();
 
-        Ok(context)
+        Ok(extent)
     }
 }
 
@@ -248,7 +268,6 @@ pub struct AzEl {
 pub struct MapCanvas {
     pub ctx: CylindricalMapExtent,
     pub quat: Option<Quaternion>,
-    pub cyl_map: CylMap,
     pub canvas: Image,
     pub anaglyph: bool,
 }
@@ -257,14 +276,12 @@ impl MapCanvas {
     pub fn new(
         ctx: CylindricalMapExtent,
         quat: Option<Quaternion>,
-        cyl_map: CylMap,
         anaglyph: bool,
         transparent: bool,
     ) -> MapCanvas {
         MapCanvas {
             ctx,
             quat,
-            cyl_map,
             canvas: Image::create_masked(ctx.width, ctx.height, !transparent),
             anaglyph,
         }
@@ -288,7 +305,7 @@ impl MapCanvas {
     }
 
     fn vector_to_cylindrical(&self, v: &Vector) -> AzEl {
-        vector_to_cylindrical(v, self.cyl_map)
+        vector_to_cylindrical(v, self.ctx.cyl_map)
     }
 
     fn vector_to_map_xy(&self, v: &Vector) -> Option<ImageCoordinate> {
@@ -312,20 +329,6 @@ impl MapCanvas {
             && map_xy.line >= 0.0
             && map_xy.line < self.ctx.height as f64;
         inside.then_some(map_xy)
-    }
-
-    fn image_ls_to_map_xy(
-        &self,
-        model: &Cahvore,
-        img_ls: &ImageCoordinate,
-        origin_diff: &Vector,
-    ) -> Option<ImageCoordinate> {
-        let lv = match model.ls_to_look_vector(img_ls) {
-            Ok(lv) => lv,
-            Err(_) => return None,
-        };
-        let azel = lookvector_to_cylindrical(&lv, &self.quat, origin_diff, self.cyl_map);
-        Some(self.az_el_to_map_xy(&azel))
     }
 
     //////////////////////////////////
@@ -369,7 +372,9 @@ impl MapCanvas {
             }
         }
     }
+}
 
+impl MappingCanvas for MapCanvas {
     fn draw_grid(&mut self, data_value: f32, azimuth_step: usize, elevation_step: usize) {
         let grid_bottom = ((self.ctx.bottom_lat / 10.0).floor() * 10.0) as i32;
         let grid_top = ((self.ctx.top_lat / 10.0).ceil() * 10.0) as i32;
@@ -386,245 +391,54 @@ impl MapCanvas {
         }
     }
 
-    //////////////////////////////////
-    //// Images
-    //////////////////////////////////
+    fn paint_tri(&mut self, tri: &Triangle, avg_pixels: bool) {
+        self.canvas.paint_tri(tri, avg_pixels);
+    }
 
-    pub fn project_file_to_canvas(
-        &mut self,
-        input_file: &str,
-        initial_origin: &Vector,
-    ) -> Result<()> {
-        let mut img = MarsImage::open(input_file)?;
-
-        img.instrument = if let Some(rover_metadata) = img.metadata.as_surface() {
-            Instrument::from_str(rover_metadata.instrument.as_str()).unwrap()
-        } else {
-            return Err(anyhow!(
-                "Composite via CAHVORE camera model not supported for non-surface missions"
-            ));
+    fn image_ls_to_map_xy(
+        &self,
+        model: &Cahvore,
+        img_ls: &ImageCoordinate,
+        origin_diff: &Vector,
+    ) -> Result<Option<ImageCoordinate>> {
+        let lv = match model.ls_to_look_vector(img_ls) {
+            Ok(lv) => lv,
+            Err(_) => return Ok(None),
         };
+        let azel = lookvector_to_cylindrical(&lv, &self.quat, origin_diff, self.ctx.cyl_map);
+        Ok(Some(self.az_el_to_map_xy(&azel)))
+    }
 
-        let eye = if self.anaglyph {
-            match util::filename_char_at_pos(input_file, 1) {
-                'R' => Eye::Right,
-                'L' => Eye::Left,
-                _ => Eye::DontCare,
-            }
-        } else {
-            Eye::DontCare
-        };
-
-        let subframe = img.get_subframe_region();
-        let scale_factor = img.get_scale_factor();
-
-        let mut input_model = match img.get_cahvor() {
-            Some(input_model) => input_model,
-            None => return Err(anyhow!("CAHVOR not found for image, cannot continue")),
-        };
-
-        input_model = input_model.scale(scale_factor as f64, scale_factor as f64);
-
-        let band_0 = img.image.get_band(0);
-        let band_1 = img.image.get_band(1);
-        let band_2 = img.image.get_band(2);
-
-        let origin_diff = input_model.c().subtract(initial_origin);
-
-        for x in 0..(img.image.width - 1) {
-            for y in 0..(img.image.height - 1) {
-                if !band_0.get_mask_at_point(x, y) || !img.image.get_alpha_at(x, y) {
-                    continue;
-                }
-
-                let full_frame_x = (x + subframe.x) * scale_factor;
-                let full_frame_y = (y + subframe.y) * scale_factor;
-
-                let tl_ls = self
-                    .image_ls_to_map_xy(
-                        &input_model,
-                        &ImageCoordinate {
-                            line: full_frame_y as f64,
-                            sample: full_frame_x as f64,
-                        },
-                        &origin_diff,
-                    )
-                    .map(|ls| {
-                        Point::create_rgb(
-                            ls.sample,
-                            ls.line,
-                            band_0.get(x, y) as f64,
-                            band_1.get(x, y) as f64,
-                            band_2.get(x, y) as f64,
-                        )
-                    });
-
-                let tr_ls = self
-                    .image_ls_to_map_xy(
-                        &input_model,
-                        &ImageCoordinate {
-                            line: full_frame_y as f64,
-                            sample: (full_frame_x + scale_factor) as f64,
-                        },
-                        &origin_diff,
-                    )
-                    .map(|ls| {
-                        Point::create_rgb(
-                            ls.sample,
-                            ls.line,
-                            band_0.get(x + 1, y) as f64,
-                            band_1.get(x + 1, y) as f64,
-                            band_2.get(x + 1, y) as f64,
-                        )
-                    });
-
-                let bl_ls = self
-                    .image_ls_to_map_xy(
-                        &input_model,
-                        &ImageCoordinate {
-                            line: (full_frame_y + scale_factor) as f64,
-                            sample: full_frame_x as f64,
-                        },
-                        &origin_diff,
-                    )
-                    .map(|ls| {
-                        Point::create_rgb(
-                            ls.sample,
-                            ls.line,
-                            band_0.get(x, y + 1) as f64,
-                            band_1.get(x, y + 1) as f64,
-                            band_2.get(x, y + 1) as f64,
-                        )
-                    });
-
-                let br_ls = self
-                    .image_ls_to_map_xy(
-                        &input_model,
-                        &ImageCoordinate {
-                            line: (full_frame_y + scale_factor) as f64,
-                            sample: (full_frame_x + scale_factor) as f64,
-                        },
-                        &origin_diff,
-                    )
-                    .map(|ls| {
-                        Point::create_rgb(
-                            ls.sample,
-                            ls.line,
-                            band_0.get(x + 1, y + 1) as f64,
-                            band_1.get(x + 1, y + 1) as f64,
-                            band_2.get(x + 1, y + 1) as f64,
-                        )
-                    });
-
-                if let Some(tl) = &tl_ls
-                    && let Some(bl) = &bl_ls
-                    && let Some(tr) = &tr_ls
-                {
-                    self.canvas.paint_tri_with_channel_rule(
-                        &Triangle {
-                            p0: tl.to_owned(),
-                            p1: bl.to_owned(),
-                            p2: tr.to_owned(),
-                        },
-                        false,
-                        |c| {
-                            (c == 0 && matches!(eye, Eye::Left | Eye::DontCare))
-                                || ((c == 1 || c == 2) && matches!(eye, Eye::Right | Eye::DontCare))
-                        },
-                    );
-                }
-
-                if let Some(tr) = &tr_ls
-                    && let Some(bl) = &bl_ls
-                    && let Some(br) = &br_ls
-                {
-                    self.canvas.paint_tri_with_channel_rule(
-                        &Triangle {
-                            p0: tr.to_owned(),
-                            p1: bl.to_owned(),
-                            p2: br.to_owned(),
-                        },
-                        false,
-                        |c| {
-                            (c == 0 && matches!(eye, Eye::Left | Eye::DontCare))
-                                || ((c == 1 || c == 2) && matches!(eye, Eye::Right | Eye::DontCare))
-                        },
-                    );
-                }
-            }
-        }
-
-        Ok(())
+    fn final_image(&self) -> Image {
+        self.canvas.to_owned()
     }
 }
 
-pub fn create_composite(options: CompositeOptions) -> Result<Image> {
-    let quat = Quaternion::from_pitch_roll_yaw(0.0, 0.0, options.azimuth_rotation.to_radians());
-
-    let cyl_map = match options.projection {
-        ProjectionCont::Cylindrical(cyl_map) => cyl_map,
-        _ => return Err(anyhow!("Unsupported projection type passed to cylindrical")),
-    };
-
-    let map_extent = if let Some(map_extent) = &options.map_extent {
+pub fn create_map_extent(
+    options: &CompositeOptions,
+    quat: &Option<Quaternion>,
+) -> Result<CylindricalMapExtent, Error> {
+    if let Some(map_extent) = &options.map_extent {
         match map_extent {
-            ExtentCont::Cylindrical(map_extent) => map_extent.to_owned(),
+            ExtentCont::Cylindrical(map_extent) => Ok(map_extent.to_owned()),
             ExtentCont::Polar(_) => {
-                return Err(anyhow!("Unsupported map extent type passed to cylindrical"));
+                Err(anyhow!("Unsupported map extent type passed to cylindrical"))
             }
         }
     } else {
-        CylindricalMapExtent::new_from_files(&options.in_files, Some(quat), cyl_map)?
-    };
-
-    debug!("Map Context: {:?}", map_extent);
-    debug!(
-        "FOV Vertical: {}",
-        map_extent.top_lat - map_extent.bottom_lat
-    );
-    debug!(
-        "FOV Horizontal: {}",
-        map_extent.right_lon - map_extent.left_lon
-    );
-
-    if map_extent.width == 0 {
-        return Err(anyhow!("Error: Output expected to have zero width"));
-    } else if map_extent.height == 0 {
-        return Err(anyhow!("Error: output expected to have zero height"));
+        CylindricalMapExtent::create_new_from_files(options, quat)
     }
+}
 
-    let first_image = MarsImage::open(&options.in_files[0])?;
-    let initial_origin = match options.initial_origin {
-        Some(io) => io.to_owned(),
-        None => {
-            if let Some(model) = first_image.get_cahvor() {
-                model.c()
-            } else {
-                return Err(anyhow!("Error: Cannot determine initial camera origin"));
-            }
-        }
-    };
-
-    let mut canvas = MapCanvas::new(
-        map_extent,
-        Some(quat),
-        cyl_map,
+pub fn create_map_canvas(
+    options: &CompositeOptions,
+    quat: &Option<Quaternion>,
+    extent: &CylindricalMapExtent,
+) -> MapCanvas {
+    MapCanvas::new(
+        extent.to_owned(),
+        quat.to_owned(),
         options.anaglyph,
         options.transparent,
-    );
-
-    if options.draw_grid {
-        canvas.draw_grid(65535.0, 10, 10);
-    }
-
-    options.in_files.iter().try_for_each(|in_file| {
-        if path::file_exists(in_file) {
-            info!("Processing File: {}", in_file);
-            canvas.project_file_to_canvas(in_file, &initial_origin)
-        } else {
-            bail!("Error: input file not found: {}", in_file)
-        }
-    })?;
-
-    Ok(canvas.canvas)
+    )
 }

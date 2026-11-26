@@ -149,7 +149,7 @@ fn project_image(
 
     debug!("Azimuth from camera model: {}", look_azimuth.to_degrees());
 
-    let canvas = create_composite(CompositeOptions {
+    let composite_options = CompositeOptions {
         in_files: [in_file.to_string()].to_vec(),
         anaglyph: false,
         azimuth_rotation,
@@ -160,7 +160,10 @@ fn project_image(
         transparent,
         initial_origin,
         map_extent,
-    })?;
+        ..Default::default()
+    };
+
+    let canvas = create_composite(&composite_options)?;
 
     // Rebundle as a MarsImage with metadata
     let mut projected_mars_image = image.clone();
@@ -173,11 +176,8 @@ fn project_image(
         | Projection::Mercator => {
             // Unrotated projection model
 
-            let unrotated_map_extent = cylindrical::CylindricalMapExtent::new_from_files(
-                &[in_file.to_string()],
-                None,
-                cylindrical::CylMap::from_projection(&projection)?,
-            )?;
+            let unrotated_map_extent = cylindrical::create_map_extent(&composite_options, &None)?;
+
             debug!("Unrotated Map Context: {:?}", unrotated_map_extent);
 
             ProjectionParameters::Cylindrical(CylindricalProjectionParameters {
@@ -192,14 +192,8 @@ fn project_image(
         }
         // All the others are polar at the moment
         _ => {
-            let radial_map = polar::RadialMap::from_projection(&projection)?;
-            let unrotated_map_extent = polar::PolarMapExtent::new_from_files(
-                &[in_file.to_string()],
-                None,
-                size,
-                polar_view,
-                radial_map,
-            )?;
+            let unrotated_map_extent = polar::create_map_extent(&composite_options, &None)?;
+
             debug!("Unrotated Map Context: {:?}", unrotated_map_extent);
             ProjectionParameters::Polar(PolarProjectionParameters {
                 min_x: unrotated_map_extent.min_x,
@@ -269,26 +263,32 @@ impl RunnableSubcommand for Project {
             },
         };
 
+        let initial_origin = initial_origin_from_image_path(in_files.first().unwrap())?;
+
         let map_ext = if projection.is_polar() {
             // For now, we want polar projected images to all have the same dimensions to make
             // assembling them easier. If the projection code determines the extent for each file
             // individually, the dimensions will be a little bit different. By determining a map
             // extent that would work for all the files, we can be sure the output dimensions
             // will match.
-            Some(ExtentCont::determine_from_files(
-                &in_files,
+            Some(ExtentCont::determine_from_files(&CompositeOptions {
+                in_files: in_files.to_vec(),
+                anaglyph: false,
                 azimuth_rotation,
-                projection,
-                size,
+                max_edge_length_polar: size,
                 polar_view,
-            )?)
+                projection: ProjectionCont::from_projection(projection),
+                draw_grid: false,
+                transparent: self.transparent,
+                initial_origin,
+                map_extent: None,
+                ..Default::default()
+            })?)
         } else {
             // Doesn't matter so much for cylindrical. And by not supplying a map extent to cylindrical, it
             // will limit the output image size to just the image being projected (which is what we want in this case)
             None
         };
-
-        let initial_origin = initial_origin_from_image_path(in_files.first().unwrap())?;
 
         in_files.par_iter().try_for_each(|in_file| {
             project_image(

@@ -1,10 +1,11 @@
-use anyhow::{Result, anyhow, bail};
+use crate::projection::mappingcanvas::{MapExtent, MappingCanvas};
+use anyhow::{Error, Result, anyhow, bail};
 use sciimg::{
     camera::{
         cahvore::Cahvore,
         model::{ImageCoordinate, LookVector},
     },
-    drawable::{Drawable, Point, Triangle},
+    drawable::{Drawable, Triangle},
     image::Image,
     quaternion::Quaternion,
     vector::Vector,
@@ -120,6 +121,27 @@ pub struct PolarMapExtent {
     pub eye_height: f64,
     pub pole: Pole,
     pub max_theta: f64,
+    pub radial_map: RadialMap,
+}
+
+impl MapExtent for PolarMapExtent {
+    type Error = Error;
+
+    fn create_new_from_files(
+        options: &CompositeOptions,
+        quat: &Option<Quaternion>,
+    ) -> Result<Self, Self::Error>
+    where
+        Self: Sized,
+    {
+        PolarMapExtent::new_from_files(
+            &options.in_files,
+            quat,
+            options.max_edge_length_polar,
+            options.polar_view,
+            options.projection,
+        )
+    }
 }
 
 impl PolarMapExtent {
@@ -144,6 +166,7 @@ impl PolarMapExtent {
             eye_height: 0.0,
             pole: Pole::Zenith,
             max_theta: 0.0,
+            radial_map: RadialMap::Equidistant,
         }
     }
 
@@ -305,10 +328,10 @@ impl PolarMapExtent {
 
     pub fn new_from_files(
         input_files: &[String],
-        quat: Option<Quaternion>,
+        quat: &Option<Quaternion>,
         max_edge_length: usize,
         view: PolarView,
-        radial_map: RadialMap,
+        projection: ProjectionCont,
     ) -> Result<PolarMapExtent> {
         let mut extent = PolarMapExtent::default();
 
@@ -317,10 +340,17 @@ impl PolarMapExtent {
         }
 
         let first = MarsImage::open(input_files.first().unwrap())?;
-        let (pole, max_theta, eye_height) = PolarMapExtent::view_limits(view, radial_map, &first)?;
+
+        extent.radial_map = match projection {
+            ProjectionCont::Polar(radial_map) => radial_map,
+            _ => return Err(anyhow!("Unsupported projection type passed to polar")),
+        };
+
+        let (pole, max_theta, eye_height) =
+            PolarMapExtent::view_limits(view, extent.radial_map, &first)?;
         extent.pole = pole;
         extent.max_theta = max_theta;
-        extent.max_radius = radial_map.project(max_theta);
+        extent.max_radius = extent.radial_map.project(max_theta);
         extent.eye_height = eye_height;
         extent.max_edge_length = max_edge_length;
 
@@ -330,7 +360,8 @@ impl PolarMapExtent {
                 Err(why) => bail!("Failed to open file {}: {:?}", input_file, why),
             };
 
-            let map_extent = PolarMapExtent::determine_map_extent(&img, &quat, pole, radial_map)?;
+            let map_extent =
+                PolarMapExtent::determine_map_extent(&img, quat, pole, extent.radial_map)?;
             extent.union(&map_extent);
             Ok(())
         })?;
@@ -392,7 +423,6 @@ impl RadialMap {
 pub struct MapCanvas {
     pub ctx: PolarMapExtent,
     pub quat: Option<Quaternion>,
-    pub radial_map: RadialMap,
     pub canvas: Image,
 }
 
@@ -400,14 +430,12 @@ impl MapCanvas {
     pub fn new(
         ctx: PolarMapExtent,
         quat: Option<Quaternion>,
-        radial_map: RadialMap,
         max_edge_length: usize,
         transparent: bool,
     ) -> MapCanvas {
         MapCanvas {
             ctx,
             quat,
-            radial_map,
             canvas: Image::create_masked(max_edge_length, max_edge_length, !transparent),
         }
     }
@@ -426,7 +454,7 @@ impl MapCanvas {
             Some(quat) => quat.rotate_vector(v),
             None => v.to_owned(),
         };
-        let ll = vector_to_polar(&rotated, self.ctx.pole, self.radial_map);
+        let ll = vector_to_polar(&rotated, self.ctx.pole, self.ctx.radial_map);
 
         let map_xy = self.ctx.polar_xy_to_map_xy(ll.x, ll.y);
 
@@ -480,7 +508,9 @@ impl MapCanvas {
             }
         }
     }
+}
 
+impl MappingCanvas for MapCanvas {
     fn draw_grid(&mut self, data_value: f32, azimuth_step: usize, elevation_step: usize) {
         let grid_bottom = -90;
         let grid_top = 90;
@@ -497,9 +527,9 @@ impl MapCanvas {
         }
     }
 
-    //////////////////////////////////
-    //// Images
-    //////////////////////////////////
+    fn paint_tri(&mut self, tri: &Triangle, avg_pixels: bool) {
+        self.canvas.paint_tri(tri, avg_pixels);
+    }
 
     fn image_ls_to_map_xy(
         &self,
@@ -511,7 +541,13 @@ impl MapCanvas {
             .ls_to_look_vector(img_ls)
             .map_err(|why| anyhow!("Unable to convert ls to look vector: {:?}", why))?;
 
-        let xy = lookvector_to_polar(&lv, &self.quat, origin_diff, self.ctx.pole, self.radial_map);
+        let xy = lookvector_to_polar(
+            &lv,
+            &self.quat,
+            origin_diff,
+            self.ctx.pole,
+            self.ctx.radial_map,
+        );
 
         if xy.theta > self.ctx.max_theta {
             return Ok(None); // beyond the horizon (or the ground radius)
@@ -519,209 +555,36 @@ impl MapCanvas {
         Ok(Some(self.ctx.polar_xy_to_map_xy(xy.x, xy.y)))
     }
 
-    pub fn project_file_to_canvas(
-        &mut self,
-        input_file: &str,
-        initial_origin: &Vector,
-    ) -> Result<()> {
-        let img = MarsImage::open(input_file)?;
-
-        let subframe = img.get_subframe_region();
-        let scale_factor = img.get_scale_factor();
-
-        let mut input_model = match img.get_cahvor() {
-            Some(input_model) => input_model,
-            None => return Err(anyhow!("CAHVOR not found for image, cannot continue")),
-        };
-
-        input_model = input_model.scale(scale_factor as f64, scale_factor as f64);
-
-        let band_0 = img.image.get_band(0);
-        let band_1 = img.image.get_band(1);
-        let band_2 = img.image.get_band(2);
-
-        let origin_diff = input_model.c().subtract(initial_origin);
-
-        for x in 0..(img.image.width - 1) {
-            for y in 0..(img.image.height - 1) {
-                if !band_0.get_mask_at_point(x, y) || !img.image.get_alpha_at(x, y) {
-                    continue;
-                }
-
-                let full_frame_x = (x + subframe.x) * scale_factor;
-                let full_frame_y = (y + subframe.y) * scale_factor;
-
-                let tl_ls = self
-                    .image_ls_to_map_xy(
-                        &input_model,
-                        &ImageCoordinate {
-                            line: full_frame_y as f64,
-                            sample: full_frame_x as f64,
-                        },
-                        &origin_diff,
-                    )?
-                    .map(|ls| {
-                        Point::create_rgb(
-                            ls.sample,
-                            ls.line,
-                            band_0.get(x, y) as f64,
-                            band_1.get(x, y) as f64,
-                            band_2.get(x, y) as f64,
-                        )
-                    });
-
-                let tr_ls = self
-                    .image_ls_to_map_xy(
-                        &input_model,
-                        &ImageCoordinate {
-                            line: full_frame_y as f64,
-                            sample: (full_frame_x + scale_factor) as f64,
-                        },
-                        &origin_diff,
-                    )?
-                    .map(|ls| {
-                        Point::create_rgb(
-                            ls.sample,
-                            ls.line,
-                            band_0.get(x + 1, y) as f64,
-                            band_1.get(x + 1, y) as f64,
-                            band_2.get(x + 1, y) as f64,
-                        )
-                    });
-
-                let bl_ls = self
-                    .image_ls_to_map_xy(
-                        &input_model,
-                        &ImageCoordinate {
-                            line: (full_frame_y + scale_factor) as f64,
-                            sample: full_frame_x as f64,
-                        },
-                        &origin_diff,
-                    )?
-                    .map(|ls| {
-                        Point::create_rgb(
-                            ls.sample,
-                            ls.line,
-                            band_0.get(x, y + 1) as f64,
-                            band_1.get(x, y + 1) as f64,
-                            band_2.get(x, y + 1) as f64,
-                        )
-                    });
-
-                let br_ls = self
-                    .image_ls_to_map_xy(
-                        &input_model,
-                        &ImageCoordinate {
-                            line: (full_frame_y + scale_factor) as f64,
-                            sample: (full_frame_x + scale_factor) as f64,
-                        },
-                        &origin_diff,
-                    )?
-                    .map(|ls| {
-                        Point::create_rgb(
-                            ls.sample,
-                            ls.line,
-                            band_0.get(x + 1, y + 1) as f64,
-                            band_1.get(x + 1, y + 1) as f64,
-                            band_2.get(x + 1, y + 1) as f64,
-                        )
-                    });
-
-                if let Some(tl) = &tl_ls
-                    && let Some(bl) = &bl_ls
-                    && let Some(tr) = &tr_ls
-                {
-                    self.canvas.paint_tri(
-                        &Triangle {
-                            p0: tl.to_owned(),
-                            p1: bl.to_owned(),
-                            p2: tr.to_owned(),
-                        },
-                        false,
-                    );
-                }
-
-                if let Some(tr) = &tr_ls
-                    && let Some(bl) = &bl_ls
-                    && let Some(br) = &br_ls
-                {
-                    self.canvas.paint_tri(
-                        &Triangle {
-                            p0: tr.to_owned(),
-                            p1: bl.to_owned(),
-                            p2: br.to_owned(),
-                        },
-                        false,
-                    );
-                }
-            }
-        }
-
-        Ok(())
+    fn final_image(&self) -> Image {
+        self.canvas.to_owned()
     }
 }
 
-#[allow(clippy::too_many_arguments)]
-pub fn create_composite(options: CompositeOptions) -> Result<Image> {
-    if options.anaglyph {
-        return Err(anyhow!("Anaglyph unsupported for polar projections"));
-    }
-
-    let first_image = MarsImage::open(&options.in_files[0])?;
-
-    let initial_origin = match options.initial_origin {
-        Some(io) => io.to_owned(),
-        None => {
-            if let Some(model) = first_image.get_cahvor() {
-                model.c()
-            } else {
-                return Err(anyhow!("Error: Cannot determine initial camera origin"));
-            }
-        }
-    };
-
-    let quat = Quaternion::from_pitch_roll_yaw(0.0, 0.0, options.azimuth_rotation.to_radians());
-
-    let radial_map = match options.projection {
-        ProjectionCont::Polar(radial_map) => radial_map,
-        _ => return Err(anyhow!("Unsupported projection type passed to polar")),
-    };
-
-    let map_extent = if let Some(map_extent) = &options.map_extent {
+pub fn create_map_extent(
+    options: &CompositeOptions,
+    quat: &Option<Quaternion>,
+) -> Result<PolarMapExtent, Error> {
+    if let Some(map_extent) = &options.map_extent {
         match map_extent {
-            ExtentCont::Polar(map_extent) => map_extent.to_owned(),
+            ExtentCont::Polar(map_extent) => Ok(map_extent.to_owned()),
             ExtentCont::Cylindrical(_) => {
-                return Err(anyhow!("Unsupported map extent type passed to polar"));
+                Err(anyhow!("Unsupported map extent type passed to polar"))
             }
         }
     } else {
-        PolarMapExtent::new_from_files(
-            &options.in_files,
-            Some(quat),
-            options.max_edge_length_polar,
-            options.polar_view,
-            radial_map,
-        )?
-    };
+        PolarMapExtent::create_new_from_files(options, quat)
+    }
+}
 
-    debug!("Map Context: {:?}", map_extent);
-
-    let mut map = MapCanvas::new(
-        map_extent,
-        Some(quat),
-        radial_map,
+pub fn create_map_canvas(
+    options: &CompositeOptions,
+    quat: &Option<Quaternion>,
+    extent: &PolarMapExtent,
+) -> MapCanvas {
+    MapCanvas::new(
+        extent.to_owned(),
+        quat.to_owned(),
         options.max_edge_length_polar,
         options.transparent,
-    );
-
-    if options.draw_grid {
-        map.draw_grid(65535.0, 10, 10);
-    }
-
-    options
-        .in_files
-        .iter()
-        .try_for_each(|in_file| map.project_file_to_canvas(in_file, &initial_origin))?;
-
-    Ok(map.canvas)
+    )
 }

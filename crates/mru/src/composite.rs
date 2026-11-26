@@ -1,6 +1,7 @@
 use crate::{
     prelude::*,
     projection::{
+        self,
         cylindrical::{self, CylMap, CylindricalMapExtent},
         polar::{self, PolarMapExtent, PolarView, RadialMap},
     },
@@ -8,7 +9,7 @@ use crate::{
 use anyhow::Result;
 use sciimg::{image::Image, quaternion::Quaternion, vector::Vector};
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Copy)]
 pub enum ProjectionCont {
     Polar(RadialMap),
     Cylindrical(CylMap),
@@ -37,68 +38,16 @@ pub enum ExtentCont {
 }
 
 impl ExtentCont {
-    pub fn determine_from_files(
-        in_files: &[String],
-        azimuth_rotation: f64,
-        projection: Projection,
-        max_edge_length: usize,
-        view: PolarView,
-    ) -> Result<ExtentCont> {
-        let quat = Quaternion::from_pitch_roll_yaw(0.0, 0.0, azimuth_rotation.to_radians());
+    pub fn determine_from_files(options: &CompositeOptions) -> Result<ExtentCont> {
+        let quat = Quaternion::from_pitch_roll_yaw(0.0, 0.0, options.azimuth_rotation.to_radians());
 
-        match projection {
-            Projection::EqualArea => Ok(ExtentCont::Cylindrical(
-                CylindricalMapExtent::new_from_files(in_files, Some(quat), CylMap::EqualArea)?,
+        match options.projection {
+            ProjectionCont::Cylindrical(_) => Ok(ExtentCont::Cylindrical(
+                cylindrical::create_map_extent(options, &Some(quat))?,
             )),
-            Projection::Equirectangular => Ok(ExtentCont::Cylindrical(
-                CylindricalMapExtent::new_from_files(
-                    in_files,
-                    Some(quat),
-                    CylMap::Equirectangular,
-                )?,
-            )),
-            Projection::Perspective => Ok(ExtentCont::Cylindrical(
-                CylindricalMapExtent::new_from_files(in_files, Some(quat), CylMap::Perspective)?,
-            )),
-            Projection::Mercator => Ok(ExtentCont::Cylindrical(
-                CylindricalMapExtent::new_from_files(in_files, Some(quat), CylMap::Mercator)?,
-            )),
-            Projection::PolarEquidistant => Ok(ExtentCont::Polar(PolarMapExtent::new_from_files(
-                in_files,
-                Some(quat),
-                max_edge_length,
-                view,
-                RadialMap::Equidistant,
-            )?)),
-            Projection::PolarStereographic => {
-                Ok(ExtentCont::Polar(PolarMapExtent::new_from_files(
-                    in_files,
-                    Some(quat),
-                    max_edge_length,
-                    view,
-                    RadialMap::Stereographic,
-                )?))
-            }
-            Projection::PolarEqualArea => Ok(ExtentCont::Polar(PolarMapExtent::new_from_files(
-                in_files,
-                Some(quat),
-                max_edge_length,
-                view,
-                RadialMap::EqualArea,
-            )?)),
-            Projection::PolarOrthographic => Ok(ExtentCont::Polar(PolarMapExtent::new_from_files(
-                in_files,
-                Some(quat),
-                max_edge_length,
-                view,
-                RadialMap::Orthographic,
-            )?)),
-            Projection::PolarRectilinear => Ok(ExtentCont::Polar(PolarMapExtent::new_from_files(
-                in_files,
-                Some(quat),
-                max_edge_length,
-                view,
-                RadialMap::Rectilinear,
+            ProjectionCont::Polar(_) => Ok(ExtentCont::Polar(polar::create_map_extent(
+                options,
+                &Some(quat),
             )?)),
         }
     }
@@ -113,6 +62,9 @@ pub struct CompositeOptions {
     pub polar_view: PolarView,
     pub projection: ProjectionCont,
     pub draw_grid: bool,
+    pub grid_data_value: f32,
+    pub grid_azimuth_step: usize,
+    pub grid_elevation_step: usize,
     pub transparent: bool,
     pub initial_origin: Option<Vector>,
     pub map_extent: Option<ExtentCont>,
@@ -128,6 +80,9 @@ impl Default for CompositeOptions {
             polar_view: Default::default(),
             projection: ProjectionCont::Cylindrical(CylMap::Equirectangular),
             draw_grid: Default::default(),
+            grid_data_value: 65535.0,
+            grid_azimuth_step: 10,
+            grid_elevation_step: 10,
             transparent: Default::default(),
             initial_origin: Default::default(),
             map_extent: None,
@@ -135,9 +90,6 @@ impl Default for CompositeOptions {
     }
 }
 
-pub fn create_composite(options: CompositeOptions) -> Result<Image> {
-    match options.projection {
-        ProjectionCont::Cylindrical(_) => cylindrical::create_composite(options),
-        ProjectionCont::Polar(_) => polar::create_composite(options),
-    }
+pub fn create_composite(options: &CompositeOptions) -> Result<Image> {
+    projection::mappingcanvas::create_composite(options)
 }
