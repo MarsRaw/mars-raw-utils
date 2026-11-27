@@ -3,7 +3,7 @@ use crate::{
     calprofile::CalProfile,
     enums::Instrument,
     marsimage::MarsImage,
-    util,
+    register_calibrator, util,
 };
 
 use sciimg::path;
@@ -49,3 +49,5 @@ impl Calibration for M20Pixl {
         }
     }
 }
+
+register_calibrator!("Mars2020 PIXL", M20Pixl);

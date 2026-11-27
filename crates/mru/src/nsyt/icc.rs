@@ -4,7 +4,7 @@ use crate::{
     decompanding,
     enums::Instrument,
     marsimage::MarsImage,
-    util,
+    register_calibrator, util,
 };
 
 use sciimg::prelude::*;
@@ -87,3 +87,5 @@ impl Calibration for NsytIcc {
         }
     }
 }
+
+register_calibrator!("Insight Instrument Context Camera", NsytIcc);

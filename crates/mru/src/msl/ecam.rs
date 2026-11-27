@@ -6,7 +6,7 @@ use crate::{
     inpaintmask,
     marsimage::MarsImage,
     metadata::MissionMetadata,
-    util,
+    register_calibrator, util,
 };
 
 use sciimg::camera::cahvore::linearity;
@@ -150,3 +150,5 @@ impl Calibration for MslEcam {
         }
     }
 }
+
+register_calibrator!("MSL Navigation and Hazard Cameras", MslEcam);

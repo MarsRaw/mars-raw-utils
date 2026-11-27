@@ -3,7 +3,7 @@ use crate::{
     calprofile::CalProfile,
     enums::Instrument,
     marsimage::MarsImage,
-    util,
+    register_calibrator, util,
 };
 
 use sciimg::path;
@@ -59,3 +59,5 @@ impl Calibration for M20SherlocAci {
         }
     }
 }
+
+register_calibrator!("Mars2020 SHERLOC ACI", M20SherlocAci);

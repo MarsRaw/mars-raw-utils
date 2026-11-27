@@ -7,7 +7,7 @@ use crate::{
     marsimage::MarsImage,
     memcache::load_image,
     metadata::MissionMetadata::{self, Surface},
-    util,
+    register_calibrator, util,
 };
 use anyhow::{Error, Result, anyhow};
 use sciimg::{camera::cahvore::linearity, image::Image, path};
@@ -267,3 +267,5 @@ impl Calibration for M20EECam {
         }
     }
 }
+
+register_calibrator!("Mars2020 Engineering and Navigation Cameras", M20EECam);

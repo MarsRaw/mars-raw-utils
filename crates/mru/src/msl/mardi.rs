@@ -4,7 +4,7 @@ use crate::{
     decompanding,
     enums::Instrument,
     marsimage::MarsImage,
-    util,
+    register_calibrator, util,
 };
 
 use sciimg::path;
@@ -79,3 +79,5 @@ impl Calibration for MslMardi {
         }
     }
 }
+
+register_calibrator!("MSL Mars Descent Imager", MslMardi);

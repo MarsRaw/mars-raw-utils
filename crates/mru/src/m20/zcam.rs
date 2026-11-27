@@ -1,4 +1,5 @@
 use crate::metadata::MissionMetadata;
+use crate::register_calibrator;
 use crate::{
     calibfile,
     calibrate::{Calibration, CompleteContext, cal_fail, cal_ok, cal_warn},
@@ -269,3 +270,5 @@ impl Calibration for M20MastcamZ {
         }
     }
 }
+
+register_calibrator!("Mars2020 MastCam-Z", M20MastcamZ);

@@ -2,10 +2,9 @@ use crate::{
     calibfile,
     calibrate::{Calibration, CompleteContext, cal_fail, cal_ok, cal_warn},
     calprofile::CalProfile,
-    enums,
-    enums::Instrument,
+    enums::{self, Instrument},
     marsimage::MarsImage,
-    util,
+    register_calibrator, util,
 };
 
 use sciimg::{imagebuffer, path};
@@ -74,3 +73,5 @@ impl Calibration for MslChemCam {
         }
     }
 }
+
+register_calibrator!("MSL ChemCam", MslChemCam);

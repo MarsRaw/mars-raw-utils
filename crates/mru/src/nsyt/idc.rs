@@ -4,7 +4,7 @@ use crate::{
     decompanding,
     enums::Instrument,
     marsimage::MarsImage,
-    util,
+    register_calibrator, util,
 };
 
 use anyhow::Result;
@@ -87,3 +87,5 @@ impl Calibration for NsytIdc {
         }
     }
 }
+
+register_calibrator!("InSight Instrument Deployment Camera", NsytIdc);

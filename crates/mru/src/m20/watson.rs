@@ -1,11 +1,11 @@
 use crate::{
     calibrate::{Calibration, CompleteContext, cal_fail, cal_ok, cal_warn},
     calprofile::CalProfile,
-    decompanding, enums,
-    enums::Instrument,
+    decompanding,
+    enums::{self, Instrument},
     flatfield, inpaintmask,
     marsimage::MarsImage,
-    util,
+    register_calibrator, util,
 };
 
 use sciimg::prelude::*;
@@ -113,3 +113,5 @@ impl Calibration for M20Watson {
         }
     }
 }
+
+register_calibrator!("Mars2020 Watson", M20Watson);

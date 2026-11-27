@@ -1,8 +1,8 @@
 // use rayon::prelude::*;
 
-use crate::{calprofile::CalProfile, enums::Instrument};
+use crate::{calprofile::CalProfile, enums::Instrument, metadata, util};
 
-use anyhow::Result;
+use anyhow::{Result, anyhow};
 // use sciimg::path;
 use stump::CompleteStatus;
 
@@ -46,7 +46,15 @@ pub fn cal_fail(cal_context: &CalProfile, source_filename: &str) -> Result<Compl
     ))
 }
 
-pub trait Calibration: Sync {
+// The calibrators will use the 'inventory' crate to register themselves rather than the older method of manually hardwiring them with code here and in
+// the prelude file. They'll continue to implement the Calibration trait, then use inventory::submit! and the Calibrator container (below).
+// The calibration methods below will then, for each file, iterate through the available calibrators to find the one that works with the instrument
+// associated with that file.
+//
+// Shortcut: Calibrators can use the register_calibrator macro using the pattern:
+// register_calibrator!("MSL Navigation and Hazard Cameras", MslEcam);
+
+pub trait Calibration: Send + Sync {
     fn accepts_instrument(&self, instrument: Instrument) -> bool;
 
     fn process_with_profile(
@@ -66,98 +74,77 @@ pub trait Calibration: Sync {
     ) -> Result<CompleteContext>;
 }
 
-pub struct CalContainer {
-    pub calibrator: Box<dyn Calibration + 'static>,
+fn get_instrument_from_metadata(input_file: &str) -> Result<Instrument> {
+    let metadata_file_path = util::replace_image_extension(input_file, "-metadata.json");
+    let metadata = metadata::load_image_metadata(&metadata_file_path)?;
+    metadata.instrument()
 }
 
-pub fn process_with_profiles<F: Fn(Result<CompleteContext>)>(
-    calibrator: &CalContainer,
+fn get_calibrator_for_instrument(instrument: Instrument) -> Option<DynCalibration> {
+    for calibrator in inventory::iter::<Calibrator> {
+        let calibrator_impl = (calibrator.make)();
+        if calibrator_impl.accepts_instrument(instrument) {
+            return Some(calibrator_impl);
+        }
+    }
+    None
+}
+
+pub fn get_calibrator_names() -> Vec<String> {
+    inventory::iter::<Calibrator>
+        .into_iter()
+        .map(|c| c.name.to_owned())
+        .collect()
+}
+
+pub fn process_input_file_with_profiles<F: Fn(&str, Result<CompleteContext>)>(
     input_file: &str,
     only_new: bool,
-    profile_names: &[CalProfile],
+    cal_profiles: &[CalProfile],
     on_cal_complete: F,
-) {
-    for profile in profile_names.iter() {
+) -> Result<()> {
+    let instrument = get_instrument_from_metadata(input_file)?;
+    let calibrator = match get_calibrator_for_instrument(instrument) {
+        Some(calibrator) => calibrator,
+        None => {
+            return Err(anyhow!(
+                "Calibrator not found for instrument {:?}",
+                instrument
+            ));
+        }
+    };
+
+    // Errors produced by the calibrators are handled by the passed-in handler.
+    cal_profiles.iter().for_each(|cal_profile| {
         on_cal_complete(
-            calibrator
-                .calibrator
-                .process_with_profile(input_file, only_new, profile),
-        );
+            input_file,
+            calibrator.process_with_profile(input_file, only_new, cal_profile),
+        )
+    });
+
+    Ok(())
+}
+
+type DynCalibration = Box<dyn Calibration>;
+
+pub struct Calibrator {
+    pub name: &'static str,
+    pub make: fn() -> DynCalibration,
+}
+
+impl Calibrator {
+    pub const fn new(name: &'static str, make: fn() -> DynCalibration) -> Self {
+        Calibrator { name, make }
     }
 }
 
-// pub fn simple_calibration_with_profiles(
-//     calibrator: &CalContainer,
-//     input_files: &Vec<&str>,
-//     only_new: bool,
-//     profiles: &[CalProfile],
-// ) {
-//     input_files
-//         .into_par_iter()
-//         .enumerate()
-//         .for_each(|(idx, in_file)| {
-//             if path::file_exists(in_file) {
-//                 vprintln!(
-//                     "Processing File: {} (#{} of {})",
-//                     in_file,
-//                     idx,
-//                     input_files.len()
-//                 );
-//                 process_with_profiles(
-//                     calibrator,
-//                     in_file,
-//                     only_new,
-//                     profiles,
-//                     |result| match result {
-//                         Ok(cc) => print_complete(
-//                             &format!(
-//                                 "{} ({})",
-//                                 path::basename(in_file),
-//                                 cc.cal_context.filename_suffix
-//                             ),
-//                             cc.status,
-//                         ),
-//                         Err(why) => {
-//                             eprintln!("Error: {}", why);
-//                             print_fail(&in_file.to_string());
-//                         }
-//                     },
-//                 );
-//             } else {
-//                 eprintln!("File not found: {}", in_file);
-//                 print_fail(&in_file.to_string());
-//             }
-//         });
-// }
+inventory::collect!(Calibrator);
 
-// pub fn simple_calibration(
-//     calibrator: &CalContainer,
-//     input_files: &Vec<&str>,
-//     only_new: bool,
-//     cal_context: &CalProfile,
-// ) -> Result<CompleteContext> {
-//     input_files
-//         .into_par_iter()
-//         .enumerate()
-//         .for_each(|(idx, in_file)| {
-//             if path::file_exists(in_file) {
-//                 vprintln!(
-//                     "Processing File: {} (#{} of {})",
-//                     in_file,
-//                     idx,
-//                     input_files.len()
-//                 );
-//                 calibrator
-//                     .calibrator
-//                     .process_file(in_file, cal_context, only_new)
-//             } else {
-//                 eprintln!("File not found: {}", in_file);
-//                 Err(CompleteContext::new(
-//                     CompleteStatus::FAIL,
-//                     cal_context,
-//                     in_file,
-//                 ))
-//                 //print_fail(&in_file.to_string());
-//             }
-//         });
-// }
+#[macro_export]
+macro_rules! register_calibrator {
+    ($name:expr, $calibrator:ident) => {
+        inventory::submit! {
+            $crate::calibrate::Calibrator::new($name, || Box::new($calibrator{}))
+        }
+    };
+}

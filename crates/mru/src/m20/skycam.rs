@@ -1,11 +1,10 @@
 use crate::{
     calibrate::{Calibration, CompleteContext, cal_fail, cal_ok, cal_warn},
     calprofile::CalProfile,
-    enums,
-    enums::Instrument,
+    enums::{self, Instrument},
     flatfield,
     marsimage::MarsImage,
-    util,
+    register_calibrator, util,
 };
 
 use sciimg::path;
@@ -69,3 +68,5 @@ impl Calibration for M20SkyCam {
         }
     }
 }
+
+register_calibrator!("Mars2020 SkyCam", M20SkyCam);

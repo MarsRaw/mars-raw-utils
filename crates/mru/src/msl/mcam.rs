@@ -5,7 +5,7 @@ use crate::{
     enums::{self, Instrument},
     flatfield, inpaintmask,
     marsimage::MarsImage,
-    util,
+    register_calibrator, util,
 };
 
 use sciimg::prelude::*;
@@ -209,3 +209,5 @@ impl Calibration for MslMastcam {
         }
     }
 }
+
+register_calibrator!("MSL MastCam", MslMastcam);

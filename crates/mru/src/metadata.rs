@@ -244,7 +244,7 @@ pub trait MetadataConvert {
     fn to_mru_metadata(&self) -> Metadata;
 }
 
-pub fn load_image_metadata(json_path: &String) -> Result<Metadata> {
+pub fn load_image_metadata(json_path: &str) -> Result<Metadata> {
     let mut file = match File::open(json_path) {
         Err(why) => panic!("couldn't open {}", why),
         Ok(file) => file,

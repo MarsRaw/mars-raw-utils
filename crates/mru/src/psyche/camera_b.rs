@@ -4,7 +4,7 @@ use crate::{
     decompanding,
     enums::{self, Instrument},
     marsimage::MarsImage,
-    util,
+    register_calibrator, util,
 };
 
 use sciimg::prelude::*;
@@ -79,3 +79,5 @@ impl Calibration for PsycheCameraB {
         // Do stuff
     }
 }
+
+register_calibrator!("Psyche Camera B", PsycheCameraB);

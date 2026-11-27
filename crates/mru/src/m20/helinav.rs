@@ -3,7 +3,7 @@ use crate::{
     calprofile::CalProfile,
     enums::Instrument,
     marsimage::MarsImage,
-    util,
+    register_calibrator, util,
 };
 
 use sciimg::path;
@@ -57,3 +57,5 @@ impl Calibration for M20HeliNav {
         }
     }
 }
+
+register_calibrator!("Mars2020 Ingenuity Navigation Cameras", M20HeliNav);

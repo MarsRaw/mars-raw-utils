@@ -1,3 +1,4 @@
+use itertools::Itertools;
 use mru::calprofile::load_calibration_profile;
 use mru::prelude::*;
 use sciimg::debayer::DebayerMethod;
@@ -68,51 +69,20 @@ pub struct Calibrate {
         help = "Skip auto subframing (cropping) of output images"
     )]
     no_subframing: bool,
-}
 
-impl Calibrate {
-    fn get_calibrator_for_file(
-        input_file: &str,
-        default_instrument: &Option<String>,
-    ) -> Option<&'static CalContainer> {
-        let metadata_file = util::replace_image_extension(input_file, "-metadata.json");
-        info!("Checking for metadata file at {}", metadata_file);
-        if path::file_exists(metadata_file.as_str()) {
-            vprintln!("Metadata file exists for loaded image: {}", metadata_file);
-
-            match metadata::load_image_metadata(&metadata_file) {
-                Err(_) => {
-                    warn!("Could not load metadata file!");
-                    None
-                } // Error loading the metadata file
-                Ok(md) => {
-                    let instrument_str = match &md.mission {
-                        metadata::MissionMetadata::Surface(surface_metadata) => {
-                            surface_metadata.instrument.clone()
-                        }
-                        metadata::MissionMetadata::Flight(flight_metadata) => {
-                            flight_metadata.instrument.clone()
-                        }
-                    };
-                    calibrator_for_instrument_from_str(&instrument_str)
-                }
-            }
-        } else {
-            // metadata file is missing
-
-            // If a default instrument was passed in, try and use that
-            if let Some(instrument) = default_instrument {
-                calibrator_for_instrument_from_str(instrument)
-            } else {
-                warn!("We don't know what instrument was used!");
-                None // Otherwise, we don't know the instrument.
-            }
-        }
-    }
+    #[arg(long, short = 'l', help = "List supported instruments and exit")]
+    list_instruments: bool,
 }
 
 impl RunnableSubcommand for Calibrate {
     async fn run(&self) -> Result<()> {
+        if self.list_instruments {
+            get_calibrator_names().iter().sorted().for_each(|n| {
+                println!("{}", n);
+            });
+            return Ok(());
+        }
+
         let profiles: Vec<CalProfile> = match &self.profile {
             Some(profile_list) => {
                 let mut v: Vec<CalProfile> = Vec::new();
@@ -232,39 +202,31 @@ impl RunnableSubcommand for Calibrate {
             };
         }));
 
-        in_files.par_iter().for_each(|input_file| {
+        let on_complete = |input_file: &str, result: Result<CompleteContext>| match result {
+            Ok(res) => {
+                pb_println!(format_complete(
+                    &format!(
+                        "{} ({})",
+                        path::basename(input_file),
+                        res.cal_context.filename_suffix
+                    ),
+                    res.status,
+                ));
+            }
+            Err(res) => {
+                pb_println!(format!("Error: {:?}", res));
+                pb_println!(format_fail(input_file));
+            }
+        };
+
+        in_files.par_iter().try_for_each(|input_file| {
             if !path::file_exists(input_file) {
                 print_fail(&format!("Error: File not found: {}", input_file));
                 process::exit(1);
             }
 
-            if let Some(cal) = Calibrate::get_calibrator_for_file(input_file, &self.instrument) {
-                profiles.par_iter().for_each(|p| {
-                    match cal.calibrator.process_with_profile(input_file, false, p) {
-                        Ok(res) => {
-                            pb_println!(format_complete(
-                                &format!(
-                                    "{} ({})",
-                                    path::basename(input_file),
-                                    res.cal_context.filename_suffix
-                                ),
-                                res.status,
-                            ));
-                        }
-                        Err(res) => {
-                            pb_println!(format!("Error: {:?}", res));
-                            pb_println!(format_fail(input_file));
-                        }
-                    };
-                    pb_inc!();
-                });
-            } else {
-                print_fail(&format!(
-                    "{} - Error: Instrument Unknown!",
-                    path::basename(input_file)
-                ));
-            }
-        });
+            process_input_file_with_profiles(input_file, false, &profiles, on_complete)
+        })?;
 
         Ok(())
     }

@@ -3,7 +3,7 @@ use crate::{
     calprofile::CalProfile,
     enums::Instrument,
     marsimage::MarsImage,
-    util,
+    register_calibrator, util,
 };
 
 use anyhow::Result;
@@ -67,3 +67,5 @@ impl Calibration for M20HeliRte {
         }
     }
 }
+
+register_calibrator!("Mars2020 Ingenuity RTE Camera", M20HeliRte);

@@ -1,10 +1,10 @@
 use crate::{
     calibrate::{Calibration, CompleteContext, cal_fail, cal_ok, cal_warn},
     calprofile::CalProfile,
-    decompanding, enums,
-    enums::Instrument,
+    decompanding,
+    enums::{self, Instrument},
     marsimage::MarsImage,
-    util,
+    register_calibrator, util,
 };
 
 use anyhow::Result;
@@ -67,3 +67,5 @@ impl Calibration for M20EdlRdcam {
         }
     }
 }
+
+register_calibrator!("Mars2020 EDL Cameras", M20EdlRdcam);
