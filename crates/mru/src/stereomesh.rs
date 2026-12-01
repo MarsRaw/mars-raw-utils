@@ -1,5 +1,5 @@
 use crate::enums::DownsampleScale;
-use crate::prelude::*;
+use crate::marsimage::MarsImage;
 use crate::stereo::model_for_image;
 use crate::stereo::resample_to_model;
 use anyhow::Result;

@@ -80,9 +80,6 @@ pub mod projection;
 /// Routines and data structures for Psyche image processing
 pub mod psyche;
 
-/// Single-point import for most utilized MRU API
-pub mod prelude;
-
 /// Time and date support
 pub mod time;
 

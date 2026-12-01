@@ -1,7 +1,6 @@
 use dateparser::DateTimeUtc;
-use mru::prelude::*;
 use mru::psyche::fetch::PsycheFetch as PsycheFetchClient;
-use mru::remotequery::RemoteQuery;
+use mru::remotequery::{self, FetchError, RemoteQuery};
 
 #[tokio::test]
 #[should_panic]

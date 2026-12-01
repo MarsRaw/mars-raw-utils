@@ -2,8 +2,9 @@ use crate::subs::runnable::RunnableSubcommand;
 use anyhow::Result;
 use clap::Parser;
 use mru::{
+    enums::Instrument,
+    marsimage::MarsImage,
     metadata::{FlightMetadata, MissionMetadata, SurfaceMetadata},
-    prelude::*,
 };
 
 #[derive(Parser)]

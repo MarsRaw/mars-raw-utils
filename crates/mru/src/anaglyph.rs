@@ -1,9 +1,10 @@
-use crate::prelude::*;
 use sciimg::{
     drawable::{Drawable, Point},
     prelude::*,
     vector::Vector,
 };
+
+use crate::{enums::Eye, marsimage::MarsImage};
 
 pub struct Extent {
     pub min_x: f64,

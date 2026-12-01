@@ -1,7 +1,7 @@
 use crate::subs::runnable::RunnableSubcommand;
 use anyhow::Result;
 use clap::Parser;
-use mru::prelude::*;
+use mru::util;
 use sciimg::prelude::*;
 use std::process;
 

@@ -1,7 +1,7 @@
 use crate::subs::runnable::RunnableSubcommand;
 use anyhow::Result;
 use clap::Parser;
-use mru::prelude::*;
+use mru::{enums::Mission, time};
 
 #[derive(Parser)]
 #[command(author, version, about = "Get current MSL mission date information", long_about = None)]

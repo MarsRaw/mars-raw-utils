@@ -1,8 +1,7 @@
 use crate::subs::runnable::RunnableSubcommand;
 use anyhow::Result;
 use clap::Parser;
-use mru::msl::fetch::MslFetch as MslFetchClient;
-use mru::prelude::*;
+use mru::{msl::fetch::MslFetch as MslFetchClient, remotequery};
 use std::process;
 
 #[derive(Parser)]

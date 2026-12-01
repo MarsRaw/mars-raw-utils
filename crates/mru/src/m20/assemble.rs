@@ -1,6 +1,7 @@
-use crate::prelude::*;
 use anyhow::{Result, anyhow};
 use sciimg::{enums::ImageMode, image};
+
+use crate::marsimage::MarsImage;
 
 lazy_static! {
     /// Matrix of expected tile ids in a scale factor 1 navcam image. These do not

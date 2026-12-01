@@ -1,6 +1,5 @@
 use mru::msl::fetch::MslFetch as MslFetchClient;
-use mru::prelude::*;
-use mru::remotequery::RemoteQuery;
+use mru::remotequery::{self, RemoteQuery};
 
 #[tokio::test]
 async fn test_msl_latest() {

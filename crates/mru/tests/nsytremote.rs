@@ -1,6 +1,5 @@
 use mru::nsyt::fetch::NsytFetch as NsytFetchClient;
-use mru::prelude::*;
-use mru::remotequery::RemoteQuery;
+use mru::remotequery::{self, RemoteQuery};
 
 #[tokio::test]
 async fn test_nsyt_latest() {

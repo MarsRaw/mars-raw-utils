@@ -4,7 +4,7 @@ use clap::Parser;
 use itertools::Itertools;
 use mru::metadata::Metadata;
 use mru::msl::fetch::MslFetch as MslFetchClient;
-use mru::prelude::*;
+use mru::remotequery;
 use std::collections::HashMap;
 use std::process;
 

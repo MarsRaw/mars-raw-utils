@@ -2,7 +2,6 @@ use crate::{
     composite::{CompositeOptions, ExtentCont, ProjectionCont},
     enums::Projection,
     marsimage::MarsImage,
-    prelude::WrapCylindrical as _,
     projection::mappingcanvas::{MapExtent, MappingCanvas},
 };
 use anyhow::{Error, Result, anyhow, bail};
@@ -16,9 +15,34 @@ use sciimg::{
     quaternion::Quaternion,
     vector::Vector,
 };
-use std::f64::consts::{FRAC_PI_2, FRAC_PI_4};
+use std::f64::consts::{FRAC_PI_2, FRAC_PI_4, PI, TAU};
 
 static SPHERE_RADIUS: f64 = 100.0;
+
+// Wrap elevation/azimuth, latitude/longitude into 0-90, 0-360 deg
+pub trait WrapCylindrical<T> {
+    fn wrap_pi(&self) -> T;
+    fn wrap_pi_degrees(&self) -> T;
+    fn wrap_tau(&self) -> T;
+    fn wrap_tau_degrees(&self) -> T;
+}
+
+impl WrapCylindrical<f64> for f64 {
+    fn wrap_pi(&self) -> f64 {
+        (self + PI).rem_euclid(TAU) - PI
+    }
+    fn wrap_pi_degrees(&self) -> f64 {
+        self.to_radians().wrap_pi().to_degrees()
+    }
+
+    fn wrap_tau(&self) -> f64 {
+        (self + TAU).rem_euclid(TAU * 2.0) - TAU
+    }
+
+    fn wrap_tau_degrees(&self) -> f64 {
+        self.to_radians().wrap_tau().to_degrees()
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd, Default)]
 pub enum CylMap {

@@ -3,7 +3,7 @@ use anyhow::Result;
 use clap::Parser;
 use cli_table::{Cell, Style, Table};
 use itertools::iproduct;
-use mru::prelude::*;
+use mru::util;
 use rayon::prelude::*;
 use sciimg::prelude::*;
 use std::path::{Path, PathBuf};

@@ -4,8 +4,10 @@ use anyhow::Result;
 use clap::Parser;
 use sciimg::path;
 
-use mru::msl::fetch::MslFetch as MslFetchClient;
-use mru::prelude::*;
+use mru::{
+    msl::fetch::MslFetch as MslFetchClient,
+    remotequery::{self, FetchError},
+};
 
 use crate::subs::runnable::RunnableSubcommand;
 

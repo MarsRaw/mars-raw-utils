@@ -2,7 +2,7 @@ use crate::subs::runnable::RunnableSubcommand;
 use anyhow::Result;
 use clap::Parser;
 use mru::nsyt::fetch::NsytFetch as NsytFetchClient;
-use mru::prelude::*;
+use mru::remotequery;
 use std::process;
 
 #[derive(Parser)]

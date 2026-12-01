@@ -1,6 +1,5 @@
 use mru::m20::fetch::M20Fetch as M20FetchClient;
-use mru::prelude::*;
-use mru::remotequery::RemoteQuery;
+use mru::remotequery::{self, RemoteQuery};
 
 #[tokio::test]
 async fn test_m20_latest() {

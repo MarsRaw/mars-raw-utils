@@ -1,8 +1,7 @@
 use crate::subs::runnable::RunnableSubcommand;
 use anyhow::Result;
 use clap::Parser;
-use mru::m20::fetch::M20Fetch as M20FetchClient;
-use mru::prelude::*;
+use mru::{m20::fetch::M20Fetch as M20FetchClient, remotequery};
 use std::process;
 
 #[derive(Parser)]

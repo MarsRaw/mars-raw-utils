@@ -2,7 +2,7 @@ use crate::subs::runnable::RunnableSubcommand;
 use anyhow::Result;
 use clap::Parser;
 use image::load_from_memory;
-use mru::prelude::*;
+use mru::marsimage::MarsImage;
 use sciimg::{
     drawable::{Drawable, Point},
     prelude::*,

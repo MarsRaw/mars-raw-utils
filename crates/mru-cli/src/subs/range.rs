@@ -2,7 +2,7 @@ use crate::subs::runnable::RunnableSubcommand;
 use anyhow::Result;
 use anyhow::anyhow;
 use clap::Parser;
-use mru::prelude::*;
+use mru::marsimage::MarsImage;
 use mru::range;
 use mru::range::RangeKind;
 use mru::range::StereoParams;

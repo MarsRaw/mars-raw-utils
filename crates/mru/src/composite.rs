@@ -1,5 +1,5 @@
 use crate::{
-    prelude::*,
+    enums::Projection,
     projection::{
         self,
         cylindrical::{self, CylMap, CylindricalMapExtent},

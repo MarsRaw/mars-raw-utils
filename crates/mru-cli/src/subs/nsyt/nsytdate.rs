@@ -1,8 +1,8 @@
 use crate::subs::runnable::RunnableSubcommand;
 use anyhow::Result;
-use mru::prelude::*;
 
 use clap::Parser;
+use mru::{enums::Mission, time};
 
 #[derive(Parser)]
 #[command(author, version, about = "Get current InSight mission date information", long_about = None)]

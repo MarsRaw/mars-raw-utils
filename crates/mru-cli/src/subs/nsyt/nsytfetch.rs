@@ -2,11 +2,11 @@ use std::process;
 
 use anyhow::Result;
 use clap::Parser;
+use mru::remotequery::{self, FetchError};
 use sciimg::path;
 
 use mru::metadata::Metadata;
 use mru::nsyt::fetch::NsytFetch as NsytFetchClient;
-use mru::prelude::*;
 
 use crate::subs::runnable::RunnableSubcommand;
 

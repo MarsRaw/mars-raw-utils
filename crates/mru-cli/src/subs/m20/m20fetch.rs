@@ -4,8 +4,11 @@ use anyhow::Result;
 use clap::Parser;
 use sciimg::path;
 
-use mru::m20::fetch::M20Fetch as M20FetchClient;
-use mru::prelude::*;
+use mru::{
+    m20::fetch::M20Fetch as M20FetchClient,
+    remotequery::{self, FetchError},
+    util,
+};
 
 use crate::subs::runnable::RunnableSubcommand;
 
