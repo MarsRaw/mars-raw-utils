@@ -6,6 +6,7 @@ use sciimg::prelude::*;
 use serde::{Deserialize, Serialize};
 use std::fs::File;
 use std::io::Read;
+use std::path::Path;
 
 lazy_static! {
     static ref CAL_TYPE_REGEX: Regex = Regex::new(r#"calfiletype\s+=\s+"profile""#).unwrap();
@@ -129,8 +130,8 @@ fn default_desmear_epsilon() -> f32 {
     0.0
 }
 
-pub fn load_calibration_profile(file_path: &String) -> Result<CalProfile> {
-    match calibfile::locate_calibration_file_no_extention(file_path, &".toml".to_string()) {
+pub fn load_calibration_profile<P: AsRef<Path>>(file_path: P) -> Result<CalProfile> {
+    match calibfile::locate_calibration_file_no_extention(&file_path, ".toml") {
         Ok(located_file) => {
             let mut file = match File::open(&located_file) {
                 Err(why) => panic!("couldn't open {}", why),

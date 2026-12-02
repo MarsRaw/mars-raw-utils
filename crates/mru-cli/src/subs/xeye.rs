@@ -5,6 +5,7 @@ use image::load_from_memory;
 use mru::marsimage::MarsImage;
 use sciimg::{
     drawable::{Drawable, Point},
+    path::PathToStringExt,
     prelude::*,
     vector::Vector,
 };
@@ -246,9 +247,9 @@ impl RunnableSubcommand for CrossEye {
 
         stump::print_experimental();
 
-        let left_image_path = String::from(self.left.as_os_str().to_str().unwrap());
-        let right_image_path = String::from(self.right.as_os_str().to_str().unwrap());
-        let out_file_path = self.output.as_os_str().to_str().unwrap();
+        let left_image_path = self.left.to_string();
+        let right_image_path = self.right.to_string();
+        let out_file_path = self.output.to_string();
 
         if !path::file_exists(&left_image_path) {
             error!("Error: File not found (left eye): {}", left_image_path);
@@ -262,7 +263,7 @@ impl RunnableSubcommand for CrossEye {
             process::exit(1);
         }
 
-        if !path::parent_exists_and_writable(out_file_path) {
+        if !path::parent_exists_and_writable(&out_file_path) {
             error!(
                 "Error: Output file directory not found or is not writable: {}",
                 out_file_path
@@ -315,7 +316,7 @@ impl RunnableSubcommand for CrossEye {
         }
 
         info!("Output to {}", out_file_path);
-        map.save(out_file_path).expect("Failed to save image");
+        map.save(&out_file_path).expect("Failed to save image");
 
         pb_done!();
         Ok(())

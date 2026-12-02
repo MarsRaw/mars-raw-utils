@@ -2,13 +2,13 @@ use std::process;
 
 use anyhow::Result;
 use clap::Parser;
-use sciimg::path;
+use sciimg::path::{self, PathToStringExt};
 
 use mru::psyche::fetch::PsycheFetch as PsycheFetchClient;
 
 use crate::subs::runnable::RunnableSubcommand;
+use mru::remotequery;
 use mru::remotequery::FetchError;
-use mru::{remotequery, util};
 
 use chrono::offset::Utc;
 use chrono::{DateTime, Duration, NaiveTime};
@@ -74,7 +74,7 @@ impl RunnableSubcommand for PsycheFetch {
 
         let client = PsycheFetchClient::new();
 
-        let im: util::InstrumentMap = remotequery::get_instrument_map(&client).unwrap();
+        let im = remotequery::get_instrument_map(&client)?;
         if self.instruments {
             im.print_instruments();
             process::exit(0);
@@ -93,7 +93,7 @@ impl RunnableSubcommand for PsycheFetch {
         };
 
         let output = match &self.output {
-            Some(s) => String::from(s.as_os_str().to_str().unwrap()),
+            Some(s) => s.to_string(),
             None => path::cwd(),
         };
 

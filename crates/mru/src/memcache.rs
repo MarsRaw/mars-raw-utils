@@ -1,6 +1,8 @@
+use sciimg::path::PathToStringExt;
 use sciimg::prelude::*;
 use std::collections::HashMap;
 use std::fs;
+use std::path::Path;
 use std::sync::Arc;
 use std::sync::Mutex;
 
@@ -29,53 +31,58 @@ impl<T: Clone> ImageCache<T> {
         }
     }
 
-    pub fn cache_has_file(&self, file_path: &str) -> bool {
-        self.cache.contains_key(file_path)
+    pub fn cache_has_file<P: AsRef<Path>>(&self, file_path: P) -> bool {
+        self.cache.contains_key(&file_path.as_ref().to_string())
     }
 
-    pub fn load_file<F: Fn(&str) -> Result<T>>(
+    pub fn load_file<P: AsRef<Path>, F: Fn(&str) -> Result<T>>(
         &mut self,
-        file_path: &str,
-        load_file: F,
+        file_path: P,
+        load_image_file: F,
     ) -> Result<T> {
-        if self.cache_has_file(file_path) {
-            match self.cache.get(file_path) {
+        if self.cache_has_file(&file_path) {
+            match self.cache.get(&file_path.as_ref().to_string()) {
                 Some(img) => {
-                    debug!("File found in cache: {}", file_path);
+                    debug!("File found in cache: {:?}", file_path.as_ref());
                     Ok(img.clone())
                 }
                 None => Err(anyhow!("file not in cache")),
             }
         } else {
-            let img_res = load_file(file_path);
+            let img_res = load_image_file(&file_path.as_ref().to_string());
             match img_res {
                 Ok(img) => {
-                    debug!("Adding file to calibration cache: {}", file_path);
-                    self.cache.insert(file_path.into(), img.clone());
+                    debug!("Adding file to calibration cache: {:?}", file_path.as_ref());
+                    self.cache
+                        .insert(file_path.as_ref().to_string(), img.clone());
                     debug!("File inserted into cache");
                     Ok(img)
                 }
-                Err(why) => panic!("Failed to load image from {}: {:?}", file_path, why),
+                Err(why) => panic!(
+                    "Failed to load image from {:?}: {:?}",
+                    file_path.as_ref(),
+                    why
+                ),
             }
         }
     }
 }
 
-pub fn load_image(file_path: &str) -> Result<Image> {
+pub fn load_image<P: AsRef<Path>>(file_path: P) -> Result<Image> {
     IMAGE_CACHE
         .lock()
         .unwrap()
-        .load_file(file_path, Image::open_str)
+        .load_file(file_path, |fp| Image::open_str(fp))
 }
 
-pub fn load_imagebuffer(file_path: &str) -> Result<ImageBuffer> {
+pub fn load_imagebuffer<P: AsRef<Path>>(file_path: P) -> Result<ImageBuffer> {
     IMAGEBUFFER_CACHE
         .lock()
         .unwrap()
-        .load_file(file_path, ImageBuffer::from_file)
+        .load_file(file_path, |fp| ImageBuffer::from_file(fp))
 }
 
-pub fn load_text_file(file_path: &str) -> Result<String> {
+pub fn load_text_file<P: AsRef<Path>>(file_path: P) -> Result<String> {
     TEXT_CACHE.lock().unwrap().load_file(file_path, |fp| {
         vprintln!("Loading text file from {}", fp);
         match fs::read_to_string(fp) {

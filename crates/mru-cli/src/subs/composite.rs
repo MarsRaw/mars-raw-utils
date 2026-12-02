@@ -6,6 +6,7 @@ use mru::{
     enums::{Projection, VerticalPerspective},
     projection::polar::PolarView,
 };
+use sciimg::path::PathToStringExt;
 use stump;
 
 pb_create_spinner!();
@@ -83,13 +84,9 @@ impl RunnableSubcommand for Composite {
     async fn run(&self) -> Result<()> {
         pb_set_print!();
 
-        let in_files: Vec<String> = self
-            .input_files
-            .iter()
-            .map(|s| String::from(s.as_os_str().to_str().unwrap()))
-            .collect();
+        let in_files: Vec<String> = self.input_files.iter().map(|s| s.to_string()).collect();
 
-        let output = self.output.as_os_str().to_str().unwrap();
+        let output = self.output.to_string();
 
         let azimuth_rotation: f64 = self.azimuth.unwrap_or(0.0);
         let size = self.size.unwrap_or(2048);
@@ -122,7 +119,7 @@ impl RunnableSubcommand for Composite {
             ..Default::default()
         })?;
 
-        canvas.save(output).expect("Failed to save image");
+        canvas.save(&output).expect("Failed to save image");
 
         pb_done!();
         Ok(())

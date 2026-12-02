@@ -2,15 +2,13 @@ use std::process;
 
 use anyhow::Result;
 use clap::Parser;
-use sciimg::path;
+use sciimg::path::{self, PathToStringExt};
 
+use crate::subs::runnable::RunnableSubcommand;
 use mru::{
     m20::fetch::M20Fetch as M20FetchClient,
     remotequery::{self, FetchError},
-    util,
 };
-
-use crate::subs::runnable::RunnableSubcommand;
 
 pb_create!();
 
@@ -66,7 +64,7 @@ impl RunnableSubcommand for M20Fetch {
 
         let client = M20FetchClient::new();
 
-        let im: util::InstrumentMap = remotequery::get_instrument_map(&client).unwrap();
+        let im = remotequery::get_instrument_map(&client)?;
         if self.instruments {
             im.print_instruments();
             process::exit(0);
@@ -124,7 +122,7 @@ impl RunnableSubcommand for M20Fetch {
         };
 
         let output = match &self.output {
-            Some(s) => String::from(s.as_os_str().to_str().unwrap()),
+            Some(s) => s.to_string(),
             None => path::cwd(),
         };
 

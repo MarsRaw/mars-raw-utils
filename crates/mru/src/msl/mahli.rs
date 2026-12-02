@@ -26,7 +26,10 @@ impl Calibration for MslMahli {
         cal_context: &CalProfile,
         only_new: bool,
     ) -> Result<CompleteContext> {
-        let out_file = util::append_file_name(input_file, cal_context.filename_suffix.as_str());
+        let out_file = util::append_file_name(
+            input_file,
+            format!("-{}", cal_context.filename_suffix).as_str(),
+        );
         if path::file_exists(&out_file) && only_new {
             vprintln!("Output file exists, skipping. ({})", out_file);
             return cal_warn(cal_context, &out_file);
@@ -49,7 +52,7 @@ impl Calibration for MslMahli {
 
         //1648, 1200
         vprintln!("Inpainting...");
-        raw.apply_inpaint_fix();
+        raw.apply_inpaint_fix()?;
 
         let data_max = if cal_context.apply_ilt {
             vprintln!("Decompanding...");
@@ -65,7 +68,7 @@ impl Calibration for MslMahli {
         if flat.image.width == 1632 && flat.image.height == 1200 {
             flat.image.crop(32, 16, 1584, 1184);
         }
-        flat.apply_inpaint_fix();
+        flat.apply_inpaint_fix()?;
 
         if flat.image.width > raw.image.width {
             let x = (flat.image.width - raw.image.width) / 2;

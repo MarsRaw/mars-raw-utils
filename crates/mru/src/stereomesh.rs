@@ -1,3 +1,5 @@
+use std::path::Path;
+
 use crate::enums::DownsampleScale;
 use crate::marsimage::MarsImage;
 use crate::stereo::model_for_image;
@@ -303,22 +305,22 @@ impl Default for StereoMeshOptions {
     }
 }
 
-pub fn find_xyz_points(
-    left_file_path: &str,
-    right_file_path: &str,
+pub fn find_xyz_points<P: AsRef<Path>>(
+    left_file_path: P,
+    right_file_path: P,
     options_opt: &Option<StereoMeshOptions>,
 ) -> Result<XyzRaster> {
-    if !path::file_exists(left_file_path) {
+    if !path::file_exists(&left_file_path) {
         return Err(anyhow!(
-            "Error: File not found (left eye): {}",
-            left_file_path
+            "Error: File not found (left eye): {:?}",
+            left_file_path.as_ref()
         ));
     }
 
-    if !path::file_exists(right_file_path) {
+    if !path::file_exists(&right_file_path) {
         return Err(anyhow!(
-            "Error: File not found (right eye): {}",
-            right_file_path
+            "Error: File not found (right eye): {:?}",
+            right_file_path.as_ref()
         ));
     }
 

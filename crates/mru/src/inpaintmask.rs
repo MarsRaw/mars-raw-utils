@@ -1,5 +1,7 @@
 // https://www.researchgate.net/publication/238183352_An_Image_Inpainting_Technique_Based_on_the_Fast_Marching_Method
 
+use std::path::Path;
+
 use crate::{calibfile, constants, enums, memcache};
 
 use sciimg::{imagebuffer::ImageBuffer, path};
@@ -16,10 +18,13 @@ pub fn inpaint_supported_for_instrument(instrument: enums::Instrument) -> bool {
     r.is_ok()
 }
 
-fn load_mask_file(filename: &str, instrument: enums::Instrument) -> Result<ImageBuffer> {
-    vprintln!("Loading inpaint mask file {}", filename);
+fn load_mask_file<P: AsRef<Path>>(
+    filename: P,
+    instrument: enums::Instrument,
+) -> Result<ImageBuffer> {
+    vprintln!("Loading inpaint mask file {:?}", filename.as_ref());
 
-    if !path::file_exists(filename) {
+    if !path::file_exists(&filename) {
         return Err(anyhow!(constants::status::FILE_NOT_FOUND));
     }
 

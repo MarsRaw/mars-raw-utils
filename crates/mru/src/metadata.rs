@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 use anyhow::{Result, anyhow};
 use std::fs::File;
 use std::io::Read;
+use std::path::Path;
 use std::str::FromStr;
 
 #[derive(Serialize, Deserialize, Clone, Default)]
@@ -244,7 +245,7 @@ pub trait MetadataConvert {
     fn to_mru_metadata(&self) -> Metadata;
 }
 
-pub fn load_image_metadata(json_path: &str) -> Result<Metadata> {
+pub fn load_image_metadata<P: AsRef<Path>>(json_path: P) -> Result<Metadata> {
     let mut file = match File::open(json_path) {
         Err(why) => panic!("couldn't open {}", why),
         Ok(file) => file,

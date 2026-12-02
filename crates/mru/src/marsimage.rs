@@ -1,9 +1,17 @@
-use std::{env, str::FromStr};
+use std::{env, path::Path, str::FromStr};
 
 use anyhow::{Error, Result, anyhow};
 use sciimg::{
-    DnVec, VecMath, camera::cahvore::Cahvore, debayer::DebayerMethod, drawable::Drawable,
-    enums::ImageMode, image::Image, imagebuffer::ImageBuffer, inpaint, path, resize::ResizeFilter,
+    DnVec, VecMath,
+    camera::cahvore::Cahvore,
+    debayer::DebayerMethod,
+    drawable::Drawable,
+    enums::ImageMode,
+    image::Image,
+    imagebuffer::ImageBuffer,
+    inpaint,
+    path::{self, PathToStringExt},
+    resize::ResizeFilter,
 };
 
 use crate::{
@@ -81,14 +89,14 @@ impl MarsImage {
         self.empty
     }
 
-    pub fn open(file_path: &str) -> Result<Self> {
-        if !path::file_exists(file_path) {
-            return Err(anyhow!("File not found: {}", file_path));
+    pub fn open<P: AsRef<Path>>(file_path: P) -> Result<Self> {
+        if !path::file_exists(&file_path) {
+            return Err(anyhow!("File not found: {:?}", file_path.as_ref()));
         }
 
-        vprintln!("Loading image from {}", file_path);
+        vprintln!("Loading image from {:?}", file_path.as_ref());
 
-        let metadata = MarsImage::load_image_metadata(file_path);
+        let metadata = MarsImage::load_image_metadata(&file_path);
 
         let instrument_str = match &metadata.mission {
             MissionMetadata::Surface(surface_metadata) => surface_metadata.instrument.clone(),
@@ -100,9 +108,15 @@ impl MarsImage {
             Err(_) => Instrument::None,
         };
 
-        let image = match Image::open(file_path) {
+        let image = match Image::open(&file_path) {
             Ok(image) => image,
-            Err(why) => return Err(anyhow!("Failed to open file {}: {:?}", file_path, why)),
+            Err(why) => {
+                return Err(anyhow!(
+                    "Failed to open file {:?}: {:?}",
+                    file_path.as_ref(),
+                    why
+                ));
+            }
         };
 
         Ok(MarsImage {
@@ -110,36 +124,36 @@ impl MarsImage {
             instrument,
             metadata,
             empty: false,
-            file_path: Some(file_path.to_owned()),
+            file_path: Some(file_path.as_ref().to_string()),
         })
     }
 
-    fn is_jpeg(file_path: &str) -> Result<bool, Box<dyn std::error::Error>> {
+    fn is_jpeg<P: AsRef<Path>>(file_path: P) -> Result<bool, Box<dyn std::error::Error>> {
         let reader = ImageReader::open(file_path)?.with_guessed_format()?;
 
         Ok(matches!(reader.format(), Some(image::ImageFormat::Jpeg)))
     }
 
-    pub fn open_dct_coefficient_fix(file_path: &str) -> Result<Self> {
-        if !path::file_exists(file_path) {
-            return Err(anyhow!("File not found: {}", file_path));
+    pub fn open_dct_coefficient_fix<P: AsRef<Path>>(file_path: P) -> Result<Self> {
+        if !path::file_exists(&file_path) {
+            return Err(anyhow!("File not found: {:?}", file_path.as_ref()));
         }
 
         // We can only use this method if the input file is a jpeg. We use the image create to determine
         // this. If it is a jpeg, great, otherwise fallback to the MarsImage::open function.
-        if match Self::is_jpeg(file_path) {
+        if match Self::is_jpeg(&file_path) {
             Err(why) => panic!("Cannot determine image type: {:?}", why),
             Ok(d) => d,
         } {
             // Load the jpeg
-            let metadata = MarsImage::load_image_metadata(file_path);
+            let metadata = MarsImage::load_image_metadata(&file_path);
 
             let instrument_str = match &metadata.mission {
                 MissionMetadata::Surface(surface_metadata) => surface_metadata.instrument.clone(),
                 MissionMetadata::Flight(flight_metadata) => flight_metadata.instrument.clone(),
             };
 
-            let image = match Image::open_bayer_jpeg(file_path, true) {
+            let image = match Image::open_bayer_jpeg(&file_path, true) {
                 Ok(image) => image,
                 Err(why) => return Err(anyhow!("Failed to open file: {:?}", why)),
             };
@@ -152,9 +166,9 @@ impl MarsImage {
             Ok(MarsImage {
                 image,
                 instrument,
-                metadata: MarsImage::load_image_metadata(file_path),
+                metadata: MarsImage::load_image_metadata(&file_path),
                 empty: false,
-                file_path: Some(file_path.to_owned()),
+                file_path: Some(file_path.as_ref().to_string()),
             })
         } else {
             // Otherwise fall back on the standard loading
@@ -162,7 +176,7 @@ impl MarsImage {
         }
     }
 
-    pub fn load_image_metadata(file_path: &str) -> Metadata {
+    pub fn load_image_metadata<P: AsRef<Path>>(file_path: P) -> Metadata {
         let metadata_file = util::replace_image_extension(file_path, "-metadata.json");
         info!("Checking for metadata file at {}", metadata_file);
         if path::file_exists(metadata_file.as_str()) {
@@ -183,16 +197,16 @@ impl MarsImage {
             .push(env::args().collect::<Vec<String>>().join(" "));
     }
 
-    pub fn save(&self, to_file: &str) -> Result<()> {
-        if let Err(why) = self.image.save(to_file) {
+    pub fn save<P: AsRef<Path>>(&self, to_file: P) -> Result<()> {
+        if let Err(why) = self.image.save(&to_file) {
             return Err(anyhow!("File save failure: {:?}", why));
         }
-        info!("Writing image buffer to file at {}", to_file);
-        if path::parent_exists_and_writable(to_file) {
+        info!("Writing image buffer to file at {:?}", to_file.as_ref());
+        if path::parent_exists_and_writable(&to_file) {
             if self.metadata.processing.history.is_empty() {
                 warn!("Saving MarsImage without history");
             }
-            util::save_image_json(to_file, &self.metadata, None).unwrap();
+            util::save_image_json(to_file, &self.metadata, None)?;
             info!("File saved.");
             Ok(())
         } else {
@@ -310,17 +324,18 @@ impl MarsImage {
         self.image.get_alpha_at(x, y)
     }
 
-    pub fn apply_inpaint_fix(&mut self) {
-        let mask = inpaintmask::load_mask(self.instrument).unwrap();
-        self.apply_inpaint_fix_with_mask(&mask);
+    pub fn apply_inpaint_fix(&mut self) -> Result<()> {
+        let mask = inpaintmask::load_mask(self.instrument)?;
+        self.apply_inpaint_fix_with_mask(&mask)
     }
 
-    pub fn apply_inpaint_fix_with_mask(&mut self, mask: &ImageBuffer) {
-        let mut fixed = inpaint::apply_inpaint_to_buffer(&self.image, mask).unwrap();
+    pub fn apply_inpaint_fix_with_mask(&mut self, mask: &ImageBuffer) -> Result<()> {
+        let mut fixed = inpaint::apply_inpaint_to_buffer(&self.image, mask)?;
         fixed.set_mode(self.image.get_mode());
         self.image = fixed;
 
         self.metadata.processing.inpaint = true;
+        Ok(())
     }
 
     pub fn hot_pixel_correction(&mut self, window_size: i32, threshold: f32) {

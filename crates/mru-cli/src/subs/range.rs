@@ -6,7 +6,7 @@ use mru::marsimage::MarsImage;
 use mru::range;
 use mru::range::RangeKind;
 use mru::range::StereoParams;
-use sciimg::prelude::*;
+use sciimg::path::{self, PathToStringExt};
 use std::process;
 use stump;
 
@@ -46,9 +46,9 @@ impl RunnableSubcommand for Range {
         pb_set_print!();
         stump::print_experimental();
 
-        let left_image_path = String::from(self.left.as_os_str().to_str().unwrap());
-        let right_image_path = String::from(self.right.as_os_str().to_str().unwrap());
-        let out_file_path = self.output.as_os_str().to_str().unwrap();
+        let left_image_path = self.left.to_string();
+        let right_image_path = self.right.to_string();
+        let out_file_path = self.output.to_string();
 
         if !path::file_exists(&left_image_path) {
             error!("Error: File not found (left eye): {}", left_image_path);
@@ -62,7 +62,7 @@ impl RunnableSubcommand for Range {
             process::exit(1);
         }
 
-        if !path::parent_exists_and_writable(out_file_path) {
+        if !path::parent_exists_and_writable(&out_file_path) {
             error!(
                 "Error: Output file directory not found or is not writable: {}",
                 out_file_path
@@ -101,7 +101,7 @@ impl RunnableSubcommand for Range {
             range_img.image.normalize_between(0.0, 65535.0);
         }
 
-        if let Err(why) = range_img.save(out_file_path) {
+        if let Err(why) = range_img.save(&out_file_path) {
             return Err(anyhow!(
                 "File error: Failed to write output file to {}: {:?}",
                 out_file_path,

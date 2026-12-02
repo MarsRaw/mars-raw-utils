@@ -4,8 +4,7 @@ use mru::calibfile;
 fn test_load_caldata_mapping_file() {
     println!(
         "{}",
-        calibfile::locate_calibration_file(&String::from("caldata.toml"))
-            .expect("Failed to locate caldata.toml")
+        calibfile::locate_calibration_file("caldata.toml").expect("Failed to locate caldata.toml")
     );
     let config =
         calibfile::load_caldata_mapping_file().expect("Failed to load calibration data file");
@@ -17,6 +16,6 @@ fn test_load_caldata_mapping_file() {
 
 #[test]
 fn test_locate_without_extention() {
-    calibfile::locate_calibration_file_no_extention(&"caldata".to_string(), &".toml".to_string())
+    calibfile::locate_calibration_file_no_extention("caldata", ".toml")
         .expect("Failed to locate caldata.toml");
 }

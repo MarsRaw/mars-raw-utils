@@ -8,7 +8,7 @@ use mru::linearize::Extent;
 use mru::linearize::LevelOptions;
 use mru::marsimage::MarsImage;
 use mru::util;
-use sciimg::prelude::*;
+use sciimg::path::{self, PathToStringExt};
 use stump;
 
 pb_create_spinner!();
@@ -30,7 +30,7 @@ fn linearize_mars_image(
         return Err(anyhow!("File error: File cannot be read: {}", in_file));
     }
 
-    let out_file = util::append_file_name(in_file, "lin");
+    let out_file = util::append_file_name(in_file, "-lin");
     if !path::parent_exists_and_writable(&out_file) {
         return Err(anyhow!(
             "File error: destination path not writable: {}",
@@ -149,7 +149,7 @@ impl RunnableSubcommand for Linearize {
         stump::print_experimental();
 
         for in_file_pb in self.input_files.iter() {
-            let in_file = String::from(in_file_pb.as_os_str().to_str().unwrap());
+            let in_file = in_file_pb.to_string();
             info!("Linearizing file {}", in_file);
             match linearize_mars_image(
                 &in_file,

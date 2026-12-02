@@ -1,6 +1,7 @@
 use crate::subs::runnable::RunnableSubcommand;
 use anyhow::{Result, anyhow, bail};
 use clap::Parser;
+use sciimg::path::PathToStringExt;
 use sciimg::{drawable::Drawable, image::Image};
 use std::path::PathBuf;
 pb_create!();
@@ -24,11 +25,7 @@ impl RunnableSubcommand for Overlay {
             return Err(anyhow!("No input files specified. Please use -i option"));
         }
 
-        let in_files: Vec<String> = self
-            .input_files
-            .iter()
-            .map(|s| String::from(s.as_os_str().to_str().unwrap()))
-            .collect();
+        let in_files: Vec<String> = self.input_files.iter().map(|s| s.to_string()).collect();
 
         let first_image_path = match in_files.first() {
             Some(first_image_path) => first_image_path,
@@ -54,11 +51,7 @@ impl RunnableSubcommand for Overlay {
             Ok(())
         })?;
 
-        if let Some(output_path) = self.output.as_os_str().to_str() {
-            vprintln!("Saving output file to {}", output_path);
-            composite.save(output_path)
-        } else {
-            Err(anyhow!("Failed to parse output path"))
-        }
+        vprintln!("Saving output file to {}", self.output.to_string());
+        composite.save(&self.output)
     }
 }

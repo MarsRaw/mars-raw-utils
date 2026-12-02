@@ -6,7 +6,7 @@ use mru::calprofile::CalProfile;
 use mru::calprofile::load_calibration_profile;
 use mru::constants;
 use sciimg::debayer::DebayerMethod;
-use sciimg::path;
+use sciimg::path::{self, PathToStringExt};
 use stump::format_complete;
 use stump::format_fail;
 use stump::print_fail;
@@ -185,11 +185,7 @@ impl RunnableSubcommand for Calibrate {
             }],
         };
 
-        let in_files: Vec<String> = self
-            .input_files
-            .iter()
-            .map(|s| String::from(s.as_os_str().to_str().unwrap()))
-            .collect();
+        let in_files: Vec<String> = self.input_files.iter().map(|s| s.to_string()).collect();
 
         pb_set_print_and_length!(in_files.len() * profiles.len());
 

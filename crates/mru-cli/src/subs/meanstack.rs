@@ -1,6 +1,7 @@
 use crate::subs::runnable::RunnableSubcommand;
 use anyhow::Result;
 use clap::Parser;
+use sciimg::path::PathToStringExt;
 use sciimg::prelude::*;
 use std::process;
 
@@ -20,8 +21,6 @@ impl RunnableSubcommand for MeanStack {
     async fn run(&self) -> Result<()> {
         pb_set_print_and_length!(self.input_files.len() + 1); // The +1 accounts for the final division by # of images
 
-        let output = self.output.as_os_str().to_str().unwrap();
-
         let mut mean: Image = Image::new_empty().unwrap();
         let mut count: ImageBuffer = ImageBuffer::new_empty().unwrap();
         let mut ones: ImageBuffer = ImageBuffer::new_empty().unwrap();
@@ -30,8 +29,7 @@ impl RunnableSubcommand for MeanStack {
             if in_file.exists() {
                 info!("Processing File: {:?}", in_file);
 
-                let raw =
-                    Image::open(&String::from(in_file.as_os_str().to_str().unwrap())).unwrap();
+                let raw = Image::open(in_file).unwrap();
 
                 if mean.is_empty() {
                     mean = raw;
@@ -63,9 +61,9 @@ impl RunnableSubcommand for MeanStack {
         if !mean.is_empty() {
             mean.divide_from_each(&count);
 
-            if path::parent_exists_and_writable(output) {
-                vprintln!("Writing image to {}", output);
-                mean.save(output).expect("Failed to save image");
+            if path::parent_exists_and_writable(&self.output) {
+                vprintln!("Writing image to {}", self.output.to_string());
+                mean.save(&self.output).expect("Failed to save image");
             } else {
                 eprintln!("Unable to write output image, parent doesn't exist or is not writable");
             }

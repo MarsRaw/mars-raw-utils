@@ -58,8 +58,7 @@ impl RunnableSubcommand for Levels {
             if in_file.exists() {
                 info!("Processing File: {:?}", in_file);
 
-                let mut raw =
-                    Image::open(&String::from(in_file.as_os_str().to_str().unwrap())).unwrap();
+                let mut raw = Image::open(in_file).unwrap();
 
                 debug!(
                     "Black: {}, White: {}, Gamma: {}, {:?}",
@@ -67,8 +66,7 @@ impl RunnableSubcommand for Levels {
                 );
                 raw.levels_with_gamma(black_level, white_level, gamma);
 
-                let out_file =
-                    util::append_file_name(in_file.as_os_str().to_str().unwrap(), "lvls");
+                let out_file = util::append_file_name(in_file, "-lvls");
                 raw.save(&out_file).expect("Failed to save image");
             } else {
                 error!("File not found: {:?}", in_file);

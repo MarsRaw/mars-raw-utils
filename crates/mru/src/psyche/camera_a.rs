@@ -25,7 +25,10 @@ impl Calibration for PsycheCameraA {
         cal_context: &CalProfile,
         only_new: bool,
     ) -> Result<CompleteContext> {
-        let out_file = util::append_file_name(input_file, cal_context.filename_suffix.as_str());
+        let out_file = util::append_file_name(
+            input_file,
+            format!("-{}", cal_context.filename_suffix).as_str(),
+        );
         if path::file_exists(&out_file) && only_new {
             warn!("Output file exists, skipping. ({})", out_file);
             cal_warn(cal_context, &out_file)
@@ -61,7 +64,7 @@ impl Calibration for PsycheCameraA {
 
             info!("Applying inpainting repair of blemishes...");
             let inpaint_mask = inpaintmask::load_mask(enums::Instrument::PsycheCameraA).unwrap();
-            raw.apply_inpaint_fix_with_mask(&inpaint_mask);
+            raw.apply_inpaint_fix_with_mask(&inpaint_mask)?;
 
             if raw.image.width == 1648 && raw.image.height == 1200 {
                 vprintln!("Cropping out dark reference pixels...");

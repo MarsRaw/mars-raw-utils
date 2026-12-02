@@ -133,8 +133,7 @@ fn cross_file_decorrelation(input_files: &[PathBuf], ignore_black: bool) -> Resu
     info!("Computing value ranges...");
     input_files.par_iter().try_for_each(|in_file| {
         if in_file.exists() {
-            let image = match MarsImage::open(&String::from(in_file.as_os_str().to_str().unwrap()))
-            {
+            let image = match MarsImage::open(in_file) {
                 Ok(img) => img,
                 Err(why) => bail!("Failed to open image: {:?}", why),
             };
@@ -169,11 +168,10 @@ fn cross_file_decorrelation(input_files: &[PathBuf], ignore_black: bool) -> Resu
         if in_file.exists() {
             info!("Processing File: {:?}", in_file);
 
-            let mut image =
-                match MarsImage::open(&String::from(in_file.as_os_str().to_str().unwrap())) {
-                    Ok(img) => img,
-                    Err(why) => bail!("Failed to open file: {:?}", why),
-                };
+            let mut image = match MarsImage::open(in_file) {
+                Ok(img) => img,
+                Err(why) => bail!("Failed to open file: {:?}", why),
+            };
 
             for b in 0..image.image.num_bands() {
                 image.image.normalize_band_to_with_min_max(
@@ -190,10 +188,7 @@ fn cross_file_decorrelation(input_files: &[PathBuf], ignore_black: bool) -> Resu
             info!("Writing to disk...");
             image.update_history();
             image
-                .save(&util::append_file_name(
-                    in_file.as_os_str().to_str().unwrap(),
-                    "decorr",
-                ))
+                .save(util::append_file_name(in_file, "-decorr"))
                 .expect("Failed to save image");
         } else {
             pb_done_with_error!();
@@ -210,11 +205,10 @@ fn individual_file_decorrelation(input_files: &Vec<PathBuf>, ignore_black: bool)
         if in_file.exists() {
             info!("Processing File: {:?}", in_file);
 
-            let mut image =
-                match MarsImage::open(&String::from(in_file.as_os_str().to_str().unwrap())) {
-                    Ok(img) => img,
-                    Err(why) => bail!("Failed to open file: {:?}", why),
-                };
+            let mut image = match MarsImage::open(in_file) {
+                Ok(img) => img,
+                Err(why) => bail!("Failed to open file: {:?}", why),
+            };
 
             let prepped = color_range_determine_prep(&image.image);
             for b in 0..3 {
@@ -232,10 +226,7 @@ fn individual_file_decorrelation(input_files: &Vec<PathBuf>, ignore_black: bool)
             info!("Writing to disk...");
             image.update_history();
             image
-                .save(&util::append_file_name(
-                    in_file.as_os_str().to_str().unwrap(),
-                    "decorr",
-                ))
+                .save(util::append_file_name(in_file, "-decorr"))
                 .expect("Failed to save image");
         } else {
             // error!("File not found: {:?}", in_file);

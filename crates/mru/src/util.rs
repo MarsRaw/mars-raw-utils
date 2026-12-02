@@ -1,10 +1,8 @@
-use crate::constants;
 use anyhow::{Result, anyhow};
 use sciimg::path;
+use sciimg::path::PathToStringExt;
 use sciimg::util as sciutil;
 use serde::Serialize;
-use std::collections::HashMap;
-use std::ffi::OsStr;
 use std::fs::File;
 use std::io::Write;
 use std::path::Path;
@@ -77,85 +75,6 @@ macro_rules! min {
     }}
 }
 
-// ////////////////////////////////////
-// /// Functions for supporting instrument lists
-// ////////////////////////////////////
-
-pub struct InstrumentMap {
-    pub map: HashMap<&'static str, Vec<&'static str>>,
-}
-
-impl InstrumentMap {
-    pub fn is_name_a_remote_instrument(&self, instrument: &str) -> bool {
-        for rem_inst_list in self.map.values() {
-            for s in rem_inst_list.iter() {
-                if &instrument == s {
-                    return true;
-                }
-            }
-        }
-        false
-    }
-
-    pub fn remote_instrument_names(&self) -> Vec<String> {
-        self.map
-            .values()
-            .flatten()
-            .map(|i| i.to_string())
-            .collect::<Vec<String>>()
-    }
-
-    pub fn find_remote_instrument_names(&self, instrument: &str) -> Result<Vec<String>> {
-        let mut inst_list: Vec<String> = Vec::new();
-        if self.is_name_a_remote_instrument(instrument) {
-            inst_list.push(String::from(instrument));
-            return Ok(inst_list);
-        }
-
-        if self.map.contains_key(instrument) {
-            let sublist = self.map.get(instrument).unwrap();
-            inst_list.extend(sublist.iter().map(|&i| String::from(i)));
-        }
-
-        if !inst_list.is_empty() {
-            Ok(inst_list)
-        } else {
-            Err(anyhow!(constants::status::UNSUPPORTED_INSTRUMENT))
-        }
-    }
-
-    pub fn find_remote_instrument_names_fromlist(
-        &self,
-        instrument_inputs: &[String],
-    ) -> Result<Vec<String>> {
-        let mut inst_list: Vec<String> = Vec::new();
-
-        for c in instrument_inputs.iter() {
-            let found_list_res = self.find_remote_instrument_names(c);
-            let res = match found_list_res {
-                Err(_e) => return Err(anyhow!(constants::status::UNSUPPORTED_INSTRUMENT)),
-                Ok(v) => v,
-            };
-            inst_list.extend(res);
-        }
-
-        if !inst_list.is_empty() {
-            Ok(inst_list)
-        } else {
-            Err(anyhow!(constants::status::UNSUPPORTED_INSTRUMENT))
-        }
-    }
-
-    pub fn print_instruments(&self) {
-        for (key, rem_inst_list) in &self.map {
-            println!("{}", key);
-            for s in rem_inst_list.iter() {
-                println!("  {}", s);
-            }
-        }
-    }
-}
-
 pub fn stringvec(a: &str, b: &str) -> Vec<String> {
     vec![a.to_owned(), b.to_owned()]
 }
@@ -170,34 +89,27 @@ pub fn image_exists_on_filesystem(image_url: &str) -> bool {
     path::file_exists(bn.as_str())
 }
 
-pub fn save_image_json<T: Serialize>(
-    image_url: &str,
+pub fn save_image_json<P: AsRef<Path>, T: Serialize>(
+    image_url: P,
     item: &T,
     output_path: Option<&str>,
 ) -> Result<()> {
+    let path = image_url.as_ref();
     let item_str = serde_json::to_string_pretty(item)?;
 
     let write_to = match output_path {
         Some(p) => {
-            let bn = path::basename(image_url);
+            let bn = path.file_name().unwrap().to_string();
             format!("{}/{}", p, bn)
         }
-        None => String::from(image_url),
+        None => path.to_string(),
     };
 
     save_image_json_from_string(&write_to, &item_str)
 }
 
-pub fn save_image_json_from_string(image_path: &str, item: &String) -> Result<()> {
-    let out_file = image_path
-        .replace(".jpg", "-metadata.json")
-        .replace(".JPG", "-metadata.json")
-        .replace(".png", "-metadata.json")
-        .replace(".PNG", "-metadata.json")
-        .replace(".tif", "-metadata.json")
-        .replace(".TIF", "-metadata.json")
-        .replace(".dng", "-metadata.json")
-        .replace(".DNG", "-metadata.json");
+pub fn save_image_json_from_string<P: AsRef<Path>>(image_path: P, item: &String) -> Result<()> {
+    let out_file = replace_image_extension(image_path, "-metadata.json");
 
     let path = Path::new(out_file.as_str());
     info!("Writing metadata file to {}", path.to_str().unwrap());
@@ -207,32 +119,32 @@ pub fn save_image_json_from_string(image_path: &str, item: &String) -> Result<()
     Ok(())
 }
 
-pub fn append_file_name(input_file: &str, append: &str) -> String {
-    let append_with_ext = format!("-{}.png", append);
-    replace_image_extension(input_file, append_with_ext.as_str())
+pub fn append_file_name<P: AsRef<Path>>(input_file: P, append: &str) -> String {
+    let path = input_file.as_ref();
+
+    let stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or("");
+    let new_name = match path.extension().and_then(|e| e.to_str()) {
+        Some(ext) => format!("{stem}{append}.{ext}"),
+        None => format!("{stem}{append}"),
+    };
+
+    path.with_file_name(new_name).to_string_lossy().into_owned()
 }
 
-pub fn replace_extension<S>(from_file: &S, new_extension: &str) -> Result<String>
-where
-    S: AsRef<Path> + ?Sized + AsRef<OsStr>,
-{
-    if let Some(new_filename) = Path::new(from_file).with_extension(new_extension).to_str() {
+pub fn replace_extension<P: AsRef<Path>>(from_file: P, new_extension: &str) -> Result<String> {
+    if let Some(new_filename) = from_file.as_ref().with_extension(new_extension).to_str() {
         Ok(new_filename.to_string())
     } else {
         Err(anyhow!("Unable to replace filename"))
     }
 }
 
-pub fn replace_image_extension(input_file: &str, append: &str) -> String {
-    input_file
-        .replace(".png", append)
-        .replace(".PNG", append)
-        .replace(".jpg", append)
-        .replace(".JPG", append)
-        .replace(".tif", append)
-        .replace(".TIF", append)
-        .replace(".dng", append)
-        .replace(".DNG", append)
+pub fn replace_image_extension<P: AsRef<Path>>(input_file: P, append: &str) -> String {
+    let path = input_file.as_ref();
+    let stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or("");
+    path.with_file_name(format!("{stem}{append}"))
+        .to_string_lossy()
+        .into_owned()
 }
 
 pub fn url_has_full_hostname(input: &str) -> bool {
@@ -246,4 +158,71 @@ pub fn url_has_full_hostname(input: &str) -> bool {
         Some(Host::Ipv4(_)) | Some(Host::Ipv6(_)) => true, // Or false if you strictly require a DNS hostname rather than an IP
         None => false,
     }
+}
+
+#[test]
+fn test_url_has_full_hostname() {
+    assert!(url_has_full_hostname("https://foo.com/bar"));
+    assert!(!url_has_full_hostname("/bar"));
+}
+
+#[test]
+fn test_append_file_name() {
+    assert_eq!(
+        append_file_name("5089MR1103360012602732C00_DXXX.jpg", "-foo"),
+        "5089MR1103360012602732C00_DXXX-foo.jpg"
+    );
+
+    assert_eq!(
+        append_file_name("5089MR1103360012602732C00_DXXX-rjcal-rad.tif", "-foo",),
+        "5089MR1103360012602732C00_DXXX-rjcal-rad-foo.tif"
+    );
+
+    assert_eq!(
+        append_file_name(
+            "/home/kgill/data/MSL/5089/MCAM/5089MR1103360012602732C00_DXXX.jpg",
+            "-foo"
+        ),
+        "/home/kgill/data/MSL/5089/MCAM/5089MR1103360012602732C00_DXXX-foo.jpg"
+    );
+
+    assert_eq!(
+        append_file_name(
+            "/home/kgill/data/MSL/5089/MCAM/5089MR1103360012602732C00_DXXX-rjcal-rad.tif",
+            "-foo",
+        ),
+        "/home/kgill/data/MSL/5089/MCAM/5089MR1103360012602732C00_DXXX-rjcal-rad-foo.tif"
+    );
+}
+
+#[test]
+fn test_replace_image_extension() {
+    assert_eq!(
+        replace_image_extension("5089MR1103360012602732C00_DXXX.jpg", "-metadata.json"),
+        "5089MR1103360012602732C00_DXXX-metadata.json"
+    );
+
+    assert_eq!(
+        replace_image_extension(
+            "5089MR1103360012602732C00_DXXX-rjcal-rad.tif",
+            "-metadata.json",
+        ),
+        "5089MR1103360012602732C00_DXXX-rjcal-rad-metadata.json"
+    );
+
+    assert_eq!(
+        replace_image_extension(
+            "/home/kgill/data/MSL/5089/MCAM/5089MR1103360012602732C00_DXXX.jpg",
+            "-metadata.json"
+        ),
+        "/home/kgill/data/MSL/5089/MCAM/5089MR1103360012602732C00_DXXX-metadata.json"
+    );
+
+    assert_eq!(
+        replace_image_extension(
+            "/home/kgill/data/MSL/5089/MCAM/5089MR1103360012602732C00_DXXX-rjcal-rad.tif",
+            "-metadata.json",
+        ),
+        "/home/kgill/data/MSL/5089/MCAM/5089MR1103360012602732C00_DXXX-rjcal-rad-metadata.json"
+    );
 }

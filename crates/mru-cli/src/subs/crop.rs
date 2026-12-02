@@ -2,6 +2,7 @@ use crate::subs::runnable::RunnableSubcommand;
 use anyhow::Result;
 use clap::Parser;
 use mru::{marsimage::MarsImage, util};
+use sciimg::path::PathToStringExt;
 use std::process;
 pb_create!();
 
@@ -70,8 +71,7 @@ impl RunnableSubcommand for Crop {
                     process::exit(2);
                 }
 
-                let out_file =
-                    util::append_file_name(in_file.as_os_str().to_str().unwrap(), "crop");
+                let out_file = util::append_file_name(in_file.to_string(), "-crop");
 
                 info!(
                     "Cropping with x={}, y={}, width={}, height={}",

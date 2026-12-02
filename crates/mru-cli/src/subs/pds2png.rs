@@ -84,7 +84,7 @@ impl RunnableSubcommand for Pds2Png {
 
                 image.normalize_to_with_min_max(0.0, 65535.0, use_min, use_max);
 
-                let output_file = util::replace_extension(&input_file, "png").unwrap();
+                let output_file = util::replace_extension(input_file, "png").unwrap();
                 info!("Saving to output: {}", output_file);
                 image.save(&output_file).expect("Failed to save image");
             }

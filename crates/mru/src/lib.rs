@@ -56,6 +56,9 @@ pub mod marsimage;
 /// Image inpainting
 pub mod inpaintmask;
 
+/// Instrument hash map
+pub mod instrumentmap;
+
 /// JSON API interactions
 pub mod jsonfetch;
 

@@ -1,5 +1,7 @@
 // use rayon::prelude::*;
 
+use std::path::Path;
+
 use crate::{calprofile::CalProfile, enums::Instrument, metadata, util};
 
 use anyhow::{Result, anyhow};
@@ -74,7 +76,7 @@ pub trait Calibration: Send + Sync {
     ) -> Result<CompleteContext>;
 }
 
-fn get_instrument_from_metadata(input_file: &str) -> Result<Instrument> {
+fn get_instrument_from_metadata<P: AsRef<Path>>(input_file: P) -> Result<Instrument> {
     let metadata_file_path = util::replace_image_extension(input_file, "-metadata.json");
     let metadata = metadata::load_image_metadata(&metadata_file_path)?;
     metadata.instrument()

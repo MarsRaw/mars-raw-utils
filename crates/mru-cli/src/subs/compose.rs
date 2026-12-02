@@ -39,19 +39,19 @@ impl RunnableSubcommand for Compose {
     async fn run(&self) -> Result<()> {
         pb_set_print!();
 
-        let red = if let Ok(img) = Image::open(self.red.as_os_str().to_str().unwrap()) {
+        let red = if let Ok(img) = Image::open(&self.red) {
             img
         } else {
             return Err(anyhow!("Failed to load red band image: {:?}", self.red));
         };
 
-        let green = if let Ok(img) = Image::open(self.green.as_os_str().to_str().unwrap()) {
+        let green = if let Ok(img) = Image::open(&self.green) {
             img
         } else {
             return Err(anyhow!("Failed to load green band image: {:?}", self.green));
         };
 
-        let blue = if let Ok(img) = Image::open(self.blue.as_os_str().to_str().unwrap()) {
+        let blue = if let Ok(img) = Image::open(&self.blue) {
             img
         } else {
             return Err(anyhow!("Failed to load blue band image: {:?}", self.blue));

@@ -22,8 +22,8 @@ use mru::util;
 use rayon::iter::IntoParallelRefIterator as _;
 use rayon::iter::ParallelIterator;
 use sciimg::camera::model::ImageCoordinate;
+use sciimg::path::PathToStringExt;
 use sciimg::vector::Vector;
-
 use stump;
 
 pb_create_spinner!();
@@ -138,7 +138,7 @@ fn project_image(
         _ => "pol",
     };
 
-    let out_file = util::append_file_name(in_file, file_suffix);
+    let out_file = util::append_file_name(in_file, format!("-{}", file_suffix).as_str());
 
     let image = MarsImage::open(in_file)?;
 
@@ -243,11 +243,7 @@ impl RunnableSubcommand for Project {
     async fn run(&self) -> Result<()> {
         pb_set_print!();
 
-        let in_files: Vec<String> = self
-            .input_files
-            .iter()
-            .map(|s| String::from(s.as_os_str().to_str().unwrap()))
-            .collect();
+        let in_files: Vec<String> = self.input_files.iter().map(|s| s.to_string()).collect();
 
         let azimuth_rotation: f64 = self.azimuth.unwrap_or(0.0);
         let size = self.size.unwrap_or(2048);

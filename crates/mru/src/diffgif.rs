@@ -4,6 +4,7 @@ use anyhow::{Result, anyhow, bail};
 use gif;
 use sciimg::{enums::ImageMode, image, imagebuffer, lowpass, path};
 use std::fs::File;
+use std::path::Path;
 use std::str::FromStr;
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
@@ -355,8 +356,8 @@ fn process_frame(
     }
 }
 
-fn process_file(
-    in_file: &String,
+fn process_file<P: AsRef<Path>>(
+    in_file: P,
     mean_stack: &image::Image,
     black_level: f32,
     white_level: f32,
@@ -366,7 +367,10 @@ fn process_file(
     convert_to_mono: bool,
     light_only: bool,
 ) -> Result<image::Image> {
-    info!("Processing frame differential on file: {}", in_file);
+    info!(
+        "Processing frame differential on file: {:?}",
+        in_file.as_ref()
+    );
 
     let mut raw = image::Image::open(in_file)?;
     raw.normalize_between(0.0, 65535.0);

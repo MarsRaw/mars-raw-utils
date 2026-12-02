@@ -161,7 +161,7 @@ pub fn focusmerge(
 
     if depth_map {
         depth_map_buffer = depth_map_buffer.normalize(0.0, 65535.0).unwrap();
-        let depth_map_out_file = util::append_file_name(output_file, "depth");
+        let depth_map_out_file = util::append_file_name(output_file, "-depth");
         depth_map_buffer
             .save_use_mode(&depth_map_out_file, ImageMode::U16BIT)
             .expect("Failed to save image");

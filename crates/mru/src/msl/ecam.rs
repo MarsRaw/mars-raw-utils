@@ -45,7 +45,10 @@ impl Calibration for MslEcam {
         cal_context: &CalProfile,
         only_new: bool,
     ) -> Result<CompleteContext> {
-        let out_file = util::append_file_name(input_file, cal_context.filename_suffix.as_str());
+        let out_file = util::append_file_name(
+            input_file,
+            format!("-{}", cal_context.filename_suffix).as_str(),
+        );
         if path::file_exists(&out_file) && only_new {
             vprintln!("Output file exists, skipping. ({})", out_file);
             return cal_warn(cal_context, &out_file);
@@ -77,7 +80,7 @@ impl Calibration for MslEcam {
         // Exclude subframed images for now...
         if inpaintmask::inpaint_supported_for_instrument(instrument) && raw.image.height >= 1022 {
             vprintln!("Inpainting...");
-            raw.apply_inpaint_fix();
+            raw.apply_inpaint_fix()?;
         } else {
             vprintln!("Inpainting not supported for instrument {:?}", instrument);
         }

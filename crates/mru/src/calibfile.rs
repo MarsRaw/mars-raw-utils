@@ -3,10 +3,11 @@ use crate::{constants, enums};
 use anyhow::Result;
 use anyhow::anyhow;
 use dirs;
-use sciimg::path;
+use sciimg::path::{self, PathToStringExt};
 use std::env;
 use std::fs::File;
 use std::io::Read;
+use std::path::Path;
 
 //use serde_derive::Deserialize;
 use serde::Deserialize;
@@ -207,7 +208,7 @@ pub fn parse_caldata_from_string(caldata_toml_str: &str) -> Result<Config> {
 }
 
 pub fn load_caldata_mapping_file() -> Result<Config> {
-    if let Ok(caldata_toml) = locate_calibration_file(&String::from("caldata.toml")) {
+    if let Ok(caldata_toml) = locate_calibration_file("caldata.toml") {
         info!("Loading calibration spec from {}", caldata_toml);
 
         let mut file = match File::open(&caldata_toml) {
@@ -216,8 +217,10 @@ pub fn load_caldata_mapping_file() -> Result<Config> {
         };
 
         let mut buf: Vec<u8> = Vec::default();
-        file.read_to_end(&mut buf).unwrap();
-        let toml = String::from_utf8(buf).unwrap();
+        file.read_to_end(&mut buf)
+            .map_err(|why| anyhow!("Failed to read to end of file buffer: {:?}", why))?;
+        let toml = String::from_utf8(buf)
+            .map_err(|why| anyhow!("Failed to convert buffer to utf-8: {:?}", why))?;
 
         parse_caldata_from_string(&toml)
     } else {
@@ -227,23 +230,23 @@ pub fn load_caldata_mapping_file() -> Result<Config> {
 
 /// Allows the user to specify files without an extension as a shortcut. Still needs to be able
 /// to guess an extension, though
-pub fn locate_calibration_file_no_extention(
-    file_path: &String,
-    extension: &String,
+pub fn locate_calibration_file_no_extention<P: AsRef<Path>>(
+    file_path: P,
+    extension: &str,
 ) -> Result<String> {
-    match locate_calibration_file(file_path) {
+    match locate_calibration_file(&file_path) {
         Ok(fp) => Ok(fp),
         Err(_) => {
-            let with_ext = format!("{}{}", file_path, extension);
+            let with_ext = format!("{}{}", file_path.as_ref().to_string(), extension);
             locate_calibration_file(&with_ext)
         }
     }
 }
 
-pub fn locate_calibration_file(file_path: &str) -> Result<String> {
+pub fn locate_calibration_file<P: AsRef<Path>>(file_path: P) -> Result<String> {
     // If the file exists as-is, return it
-    if path::file_exists(file_path) {
-        return Ok(file_path.into());
+    if path::file_exists(&file_path) {
+        return Ok(file_path.as_ref().to_string());
     }
 
     // Some default locations
@@ -273,16 +276,13 @@ pub fn locate_calibration_file(file_path: &str) -> Result<String> {
             && let Some(parent_2) = parent_1.parent()
         {
             let path_rel_to_crate = parent_2.join("mars-raw-utils-data/caldata");
-            locations.insert(
-                0,
-                String::from(path_rel_to_crate.as_os_str().to_str().unwrap()),
-            );
+            locations.insert(0, path_rel_to_crate.to_string());
         }
     }
 
     // Allow for a custom data path to be defined during build.
     if let Some(v) = option_env!("MARSDATAROOT") {
-        locations.insert(0, String::from(v));
+        locations.insert(0, v.to_string());
     }
 
     // Add a path based on the location of the running executable
@@ -290,13 +290,16 @@ pub fn locate_calibration_file(file_path: &str) -> Result<String> {
     if let Ok(exe_path) = std::env::current_exe()
         && cfg!(windows)
     {
-        let bn = format!("{:?}/../data/", exe_path.file_name());
+        let bn = format!(
+            "{}/../data/",
+            exe_path.file_name().unwrap_or_default().to_string()
+        );
         locations.insert(0, bn);
     }
 
     // Prepend a home directory if known
     if let Some(dir) = dirs::home_dir() {
-        let homedatadir = format!("{}/.marsdata", dir.to_str().unwrap());
+        let homedatadir = format!("{}/.marsdata", dir.to_string());
         locations.insert(0, homedatadir);
     }
 
@@ -309,14 +312,17 @@ pub fn locate_calibration_file(file_path: &str) -> Result<String> {
 
     // First match wins
     for loc in locations.iter() {
-        let full_file_path = format!("{}/{}", loc, file_path);
+        let full_file_path = format!("{}/{}", loc, file_path.as_ref().to_string());
         if path::file_exists(&full_file_path) {
             return Ok(full_file_path);
         }
     }
 
     // Oh nos!
-    Err(anyhow!("Calibration file not found: {}", file_path))
+    Err(anyhow!(
+        "Calibration file not found: {}",
+        file_path.as_ref().to_string()
+    ))
 }
 
 pub fn get_calibration_file_for_type(

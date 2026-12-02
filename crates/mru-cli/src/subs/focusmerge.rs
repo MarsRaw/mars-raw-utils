@@ -2,6 +2,7 @@ use crate::subs::runnable::RunnableSubcommand;
 use anyhow::Result;
 use clap::Parser;
 use mru::focusmerge;
+use sciimg::path::PathToStringExt;
 
 pb_create_spinner!();
 
@@ -28,11 +29,7 @@ impl RunnableSubcommand for FocusMerge {
         let quality_window_size = self.window.unwrap_or(15);
 
         let output = self.output.as_os_str().to_str().unwrap();
-        let in_files: Vec<String> = self
-            .input_files
-            .iter()
-            .map(|s| String::from(s.as_os_str().to_str().unwrap()))
-            .collect();
+        let in_files: Vec<String> = self.input_files.iter().map(|s| s.to_string()).collect();
         focusmerge::focusmerge(&in_files, quality_window_size, self.depth_map, output);
 
         pb_done!();

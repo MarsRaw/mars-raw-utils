@@ -3,7 +3,7 @@ use std::process;
 use anyhow::Result;
 use clap::Parser;
 use mru::remotequery::{self, FetchError};
-use sciimg::path;
+use sciimg::path::{self, PathToStringExt};
 
 use mru::metadata::Metadata;
 use mru::nsyt::fetch::NsytFetch as NsytFetchClient;
@@ -116,7 +116,7 @@ impl RunnableSubcommand for NsytFetch {
         };
 
         let output = match &self.output {
-            Some(s) => String::from(s.as_os_str().to_str().unwrap()),
+            Some(s) => s.to_string(),
             None => path::cwd(),
         };
 

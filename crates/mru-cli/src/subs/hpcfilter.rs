@@ -37,8 +37,7 @@ impl RunnableSubcommand for HpcFilter {
         self.input_files.par_iter().for_each(|in_file| {
             if in_file.exists() {
                 info!("Processing File: {:?}", in_file);
-                let mut raw =
-                    Image::open(&String::from(in_file.as_os_str().to_str().unwrap())).unwrap();
+                let mut raw = Image::open(in_file).unwrap();
 
                 debug!(
                     "Hot pixel correction with variance threshold {}...",
@@ -48,7 +47,7 @@ impl RunnableSubcommand for HpcFilter {
 
                 info!("Writing to disk...");
 
-                let out_file = util::append_file_name(in_file.as_os_str().to_str().unwrap(), "hpc");
+                let out_file = util::append_file_name(in_file, "-hpc");
                 raw.save(&out_file).expect("Failed to save image");
             } else {
                 error!("File not found: {:?}", in_file);

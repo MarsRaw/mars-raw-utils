@@ -25,11 +25,9 @@ impl RunnableSubcommand for Debayer {
             if in_file.exists() {
                 info!("Processing File: {:?}", in_file);
 
-                let mut raw =
-                    Image::open(&String::from(in_file.as_os_str().to_str().unwrap())).unwrap();
+                let mut raw = Image::open(in_file).unwrap();
 
-                let out_file =
-                    util::append_file_name(in_file.as_os_str().to_str().unwrap(), "debayer");
+                let out_file = util::append_file_name(in_file, "-debayer");
 
                 if !raw.is_grayscale() {
                     warn!("WARNING: Image doesn't appear to be grayscale as would be expected.");

@@ -5,6 +5,7 @@ use clap::Parser;
 use mru::anaglyph;
 use mru::enums::Eye;
 use mru::marsimage::MarsImage;
+use sciimg::path::PathToStringExt;
 use sciimg::{drawable::Drawable, prelude::*, vector::Vector};
 use std::process;
 use stump;
@@ -32,9 +33,9 @@ impl RunnableSubcommand for Anaglyph {
         pb_set_print!();
         stump::print_experimental();
 
-        let left_image_path = String::from(self.left.as_os_str().to_str().unwrap());
-        let right_image_path = String::from(self.right.as_os_str().to_str().unwrap());
-        let out_file_path = self.output.as_os_str().to_str().unwrap();
+        let left_image_path = self.left.to_string();
+        let right_image_path = self.right.to_string();
+        let out_file_path = self.output.to_string();
 
         if !path::file_exists(&left_image_path) {
             error!("Error: File not found (left eye): {}", left_image_path);
@@ -48,7 +49,7 @@ impl RunnableSubcommand for Anaglyph {
             process::exit(1);
         }
 
-        if !path::parent_exists_and_writable(out_file_path) {
+        if !path::parent_exists_and_writable(&out_file_path) {
             error!(
                 "Error: Output file directory not found or is not writable: {}",
                 out_file_path
@@ -118,7 +119,7 @@ impl RunnableSubcommand for Anaglyph {
             Eye::Left,
         );
 
-        map.save(out_file_path).expect("Failed to save image");
+        map.save(&out_file_path).expect("Failed to save image");
         pb_done!();
         Ok(())
     }

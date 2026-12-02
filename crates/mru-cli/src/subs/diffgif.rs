@@ -2,6 +2,7 @@ use crate::subs::runnable::RunnableSubcommand;
 use anyhow::{Result, anyhow};
 use clap::Parser;
 use mru::diffgif;
+use sciimg::path::PathToStringExt;
 use std::process;
 
 pb_create_spinner!();
@@ -63,7 +64,7 @@ impl RunnableSubcommand for DiffGif {
             "Black: {}, White: {}, Gamma: {}, Lowpass Window: {}, Gif Delay: {}",
             black_level, white_level, gamma, lowpass_window_size, delay
         );
-        let output = self.output.as_os_str().to_str().unwrap();
+        let output = self.output.to_string();
 
         if white_level < 0.0 || black_level < 0.0 {
             eprintln!("Error: Levels cannot be negative");
@@ -83,11 +84,7 @@ impl RunnableSubcommand for DiffGif {
             process::exit(1);
         }
 
-        let in_files: Vec<String> = self
-            .input_files
-            .iter()
-            .map(|s| String::from(s.as_os_str().to_str().unwrap()))
-            .collect();
+        let in_files: Vec<String> = self.input_files.iter().map(|s| s.to_string()).collect();
 
         if in_files.is_empty() {
             eprintln!("Error: No images provided!");
@@ -101,7 +98,7 @@ impl RunnableSubcommand for DiffGif {
 
         if let Err(why) = diffgif::process(&diffgif::DiffGif {
             input_files: in_files,
-            output: String::from(output),
+            output,
             product_type,
             black_level: black_level / 100.0,
             white_level: white_level / 100.0,

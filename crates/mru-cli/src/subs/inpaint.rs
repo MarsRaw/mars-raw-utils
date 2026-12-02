@@ -2,6 +2,7 @@ use crate::subs::runnable::RunnableSubcommand;
 use anyhow::Result;
 use clap::Parser;
 use mru::util;
+use sciimg::path::PathToStringExt;
 use sciimg::{inpaint, prelude::*};
 use std::process;
 
@@ -22,8 +23,7 @@ impl RunnableSubcommand for Inpaint {
             if in_file.exists() {
                 info!("Processing File: {:?}", in_file);
 
-                let raw =
-                    Image::open(&String::from(in_file.as_os_str().to_str().unwrap())).unwrap();
+                let raw = Image::open(in_file).unwrap();
 
                 info!("Generating mask from red pixels...");
                 let mask = inpaint::make_mask_from_red(&raw).unwrap();
@@ -38,8 +38,7 @@ impl RunnableSubcommand for Inpaint {
                     }
                 };
 
-                let out_file =
-                    util::append_file_name(in_file.as_os_str().to_str().unwrap(), "inpaint");
+                let out_file = util::append_file_name(in_file.to_string(), "-inpaint");
 
                 info!("Saving output to {}", out_file);
 

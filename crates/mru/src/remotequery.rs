@@ -1,7 +1,8 @@
 use crate::enums::Mission;
 use crate::httpfetch;
+use crate::instrumentmap::InstrumentMap;
 use crate::metadata::{Metadata, MissionMetadata};
-use crate::util::{InstrumentMap, save_image_json};
+use crate::util::save_image_json;
 use crate::{constants, util};
 use anyhow::Result;
 use chrono::{DateTime, Utc};

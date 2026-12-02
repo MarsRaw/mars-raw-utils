@@ -10,6 +10,7 @@ use mru::stereomesh::{StereoMeshOptions, find_xyz_points};
 use sciimg::drawable::Drawable;
 use sciimg::drawable::Point;
 use sciimg::drawable::Triangle;
+use sciimg::path::PathToStringExt;
 use sciimg::prelude::*;
 use sciimg::vector::Vector;
 use std::process;
@@ -129,9 +130,9 @@ impl RunnableSubcommand for OrrMap {
                 .unwrap();
         }
 
-        let p0 = String::from(self.left.as_os_str().to_str().unwrap());
-        let p1 = String::from(self.right.as_os_str().to_str().unwrap());
-        let out_file_path = String::from(self.output.as_os_str().to_str().unwrap());
+        let p0 = self.left.to_string();
+        let p1 = self.right.to_string();
+        let out_file_path = self.output.to_string();
 
         if !path::file_exists(&p0) {
             error!("Error: File not found (left eye): {}", p0);

@@ -70,7 +70,10 @@ impl Calibration for M20MastcamZ {
         cal_context: &CalProfile,
         only_new: bool,
     ) -> Result<CompleteContext> {
-        let out_file = util::append_file_name(input_file, cal_context.filename_suffix.as_str());
+        let out_file = util::append_file_name(
+            input_file,
+            format!("-{}", cal_context.filename_suffix).as_str(),
+        );
         if path::file_exists(&out_file) && only_new {
             warn!("Output file exists, skipping. ({})", out_file);
             return cal_warn(cal_context, &out_file);
@@ -198,7 +201,7 @@ impl Calibration for M20MastcamZ {
                 .unwrap();
         }
 
-        raw.apply_inpaint_fix_with_mask(&inpaint_mask);
+        raw.apply_inpaint_fix_with_mask(&inpaint_mask)?;
 
         info!("Applying color weights...");
         raw.apply_weight(

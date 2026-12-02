@@ -1,11 +1,12 @@
 use crate::constants;
+use crate::instrumentmap::InstrumentMap;
 use crate::jsonfetch;
 use crate::metadata::Metadata;
 use crate::metadata::MetadataConvert;
 use crate::psyche::metadata::PsycheApiResults;
 use crate::remotequery;
 use crate::remotequery::FetchError;
-use crate::util::{InstrumentMap, stringvec, stringvec_b};
+use crate::util::{stringvec, stringvec_b};
 use crate::{f, t};
 use anyhow::{Result, anyhow};
 use futures::future;

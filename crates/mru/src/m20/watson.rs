@@ -26,7 +26,10 @@ impl Calibration for M20Watson {
         cal_context: &CalProfile,
         only_new: bool,
     ) -> Result<CompleteContext> {
-        let out_file = util::append_file_name(input_file, cal_context.filename_suffix.as_str());
+        let out_file = util::append_file_name(
+            input_file,
+            format!("-{}", cal_context.filename_suffix).as_str(),
+        );
         if path::file_exists(&out_file) && only_new {
             vprintln!("Output file exists, skipping. ({})", out_file);
             return cal_warn(cal_context, &out_file);
@@ -74,7 +77,7 @@ impl Calibration for M20Watson {
         if raw.image.width == 1584 && raw.image.height == 1184 {
             inpaint_mask = inpaint_mask.get_subframe(32, 16, 1584, 1184).unwrap();
         }
-        raw.apply_inpaint_fix_with_mask(&inpaint_mask);
+        raw.apply_inpaint_fix_with_mask(&inpaint_mask)?;
 
         vprintln!("Applying color weights...");
         raw.apply_weight(
