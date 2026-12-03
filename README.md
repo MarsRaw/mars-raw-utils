@@ -66,20 +66,21 @@ Feedback, issues, and contributions are always welcomed. Should enough interest 
 
 For developers, the primary project structure is as follows:
 ```
-   ./crate                      - Project root
-   ├── bin                      - Main executable and subcommands
+   mars-raw-utils               - Project root
+   ├── crates                   - Main source code as crates
+   │   ├── mru-cli              - Primary executable and subcommands
+   │   ╰── mru                  - Main source code
+   │       ├── caldata              - Calibration update and loading
+   │       ├── m20                  - Code specific to Mars2020 mission
+   │       ├── mer                  - Code specific to the MER mission
+   │       ├── msl                  - Code specific to the MSL mission
+   │       ├── nsyt                 - Code specific to the InSight mission
+   │       ├── projection           - Code supporting polar and cylindrical image projection
+   │       ╰── psyche               - Code specific to the Psyche mission
    ├── doc                      - Documentation resources
    ├── docker                   - Docker resources
    ├── examples                 - Example usage scripts
-   ├── mars-raw-utils-data      - Main calibration data (git submodule)
-   ├── src                      - Main library source code
-   │   ├── caldata              - Calibration update and loading
-   │   ├── m20                  - Code specific to Mars2020 mission
-   │   ├── mer                  - Code specific to the MER mission
-   │   ├── msl                  - Code specific to the MSL mission
-   │   ├── nsyt                 - Code specific to the InSight mission
-   │   ╰── psyche               - Code specific to the Psyche mission
-   ╰── tests                    - Tests
+   ╰── mars-raw-utils-data      - Main calibration data (git submodule)
 ```
 
 
@@ -97,7 +98,7 @@ To build successfully on Linux, you'll likely need the following packages instal
 
 ### Clone from git
 ```bash
-git clone git@github.com:kmgill/mars-raw-utils.git
+git clone git@github.com:MarsRaw/mars-raw-utils.git
 cd mars-raw-utils/
 ```
 
@@ -128,7 +129,7 @@ NOTE: Adjust the output rpm package filename to what is created by build.
 
 ### Install on MacOS via Homebrew
 ```bash
-brew tap kmgill/homebrew-mars-raw-utils
+brew tap MarsRaw/homebrew-mars-raw-utils
 brew install marsrawutils
 ```
 
@@ -185,6 +186,9 @@ decorrelate_color = true
 mission = "Mars2020"
 instrument = "WATSON"
 description = "Applies color decorrelation to RAD calibrated images"
+srgb_color_correction = false
+auto_subframing = true
+desmear_epsilon = 0.0
 ```
 
 ### Listing available profiles
@@ -207,7 +211,12 @@ Green Scalar: 0.985
 Blue Scalar: 1.155
 Apply Color Noise Reduction: false
 Apply Hot Pixel Correction: false
+Decorrelated Color Stretch: false
 Output Filename Suffix: rjcal-rad
+Desmear Epsilon: 0
+sRGB Color Correction: false
+Automatic Subframing: true
+Debayering Algorithm: Malvar
 ```
 
 
@@ -893,39 +902,6 @@ mru passes -l MSL -f -m 5
 
 ```
 
-## Mars Relay Network DSN Event Information
-Retrieve DSN track information from the Mars Relay Network. Information can be filtered by orbiter (`MRO`, `ODY`, `TGO`, `MVN`) or dish.
-
-```
-Usage: mru dsn-events [OPTIONS]
-
-Options:
-  -o, --orbiter <ORBITER>...       Limit to orbiter(s)
-  -d, --dss <DSS>...               Limit to dss(s)
-  -f, --future                     Limit to future events
-  -m, --max-results <MAX_RESULTS>  Maximum result rows
-  -h, --help                       Print help
-  -V, --version                    Print version
-```
-
-### Example:
-```
-mru dsn-events -m 5
-+---------+-------------+---------------------+---------------------+-----+
-| Orbiter | Event Type  | Start Time          | End Time            | DSS |
-+---------+-------------+---------------------+---------------------+-----+
-| MRO     | DSNTrack    | 2026-08-26 19:15:00 | 2026-08-26 21:45:00 | 36  |
-+---------+-------------+---------------------+---------------------+-----+
-| ODY     | DSNTrack    | 2026-08-26 19:20:00 | 2026-08-26 21:55:00 | 34  |
-+---------+-------------+---------------------+---------------------+-----+
-| ODY     | DSNDownlink | 2026-08-26 19:46:36 | 2026-08-26 20:07:28 |     |
-+---------+-------------+---------------------+---------------------+-----+
-| MRO     | DSNUplink   | 2026-08-26 20:09:11 | 2026-08-26 21:15:51 | 36  |
-+---------+-------------+---------------------+---------------------+-----+
-| TGO     | DSNDownlink | 2026-08-26 20:22:53 | 2026-08-26 20:50:05 |     |
-+---------+-------------+---------------------+---------------------+-----+
-```
-
 ## Rover Surface Location and Waypoint Information
 Fetches drive, location, and vehicle attitude information. By default, this includes information from the latest reported drive. However, by using the `-a` option, MRU will print out all reported site locations since the beginning of the mission (Use `-c` for CSV formatting);
 
@@ -1114,6 +1090,324 @@ Output Image:
 <p align="center">
   <img src="doc/images/M20_SHERLOC_0851_colorized_1.jpg">
 </p>
+
+## Image Linearization
+Correct barrel distortion on an image using NASA-provided camera model parameters.
+
+### Usage
+
+```
+Usage: mru linearize [OPTIONS]
+
+Options:
+  -i, --input-files <INPUT_FILES>...  Input images
+  -a, --invert                        Invert rover attitude
+  -r, --rotate                        Rotate image to ground level
+  -m, --rsm-el                        Force RSM elevation over boresight
+  -s, --max-scale <MAX_SCALE>         Maximum canvas scale percentage
+  -w, --max-width <MAX_WIDTH>         Maximum canvas width in pixels
+  -H, --max-height <MAX_HEIGHT>       Maximum canvas height in pixels
+  -S, --apply-scaling                 Apply camera model scaling according to image scale factor
+  -h, --help                          Print help
+  -V, --version                       Print version
+```
+
+## Mosaicking
+Assemble images from the same site into a panorama in single or two (anaglyph) eye modes and polar or cylindrical projections. 
+
+### Projections
+Mosaics can be rendered in both cylindrical and polar projections, specified using the `-p` option. 
+
+| Projection              |     Family         |    Parameter          |
+| ----------------------- |:------------------:|:---------------------:|
+| Equirectangular         | Cylindrical        | equirectangular       |
+| Perspective             | Cylindrical        | perspective           |
+| Equal Area              | Cylindrical        | equal-area            |
+| mercator                | Cylindrical        | mercator              |
+| Polar Equidistant       | Polar              | polar-equidistant     |
+| Polar Stereographic     | Polar              | polar-stereographic   |
+| Polar Equal Area        | Polar              | polar-equal-area      |
+| Polar Orthographic      | Polar              | polar-orthographic    |
+| Polar Rectilinear       | Polar              | polar-rectilinear     |
+
+### Perspective
+Used for polar (vertical) projections to define the intendend look direction (up or down), specified using the `-P` option.
+
+* `ground` (Default) Images focus on the ground. Optionally use the `-d` option to specify a maximum render distance, in meters, from the origin. Depending on viewing geometery and terrain, this generally limits the mosaic to the immediate surroundings and excludes the horizon and sky. The `-e` option overrides the eye height for the camera origin; this defaults to the actual eye height derived from the image metadata.
+* `ground-angle` Images focus on the ground. Optionally use the `-z` to specify the maximum angle from the center (nadir) to, depending on projection, include the horizon or sky. Default is 90/deg.
+* `sky` Images focus on the sky. Optionally use the `-z` to specify the maximum angle from the center (zenith) to, depending on projection, include the horizon or ground. Default is 90/deg.
+
+### Usage
+
+```
+Usage: mru composite [OPTIONS] --output <OUTPUT>
+
+Options:
+  -i, --input-files <INPUT_FILES>...
+          Input images
+  -o, --output <OUTPUT>
+          Output image
+  -a, --anaglyph
+          Anaglyph mode
+  -g, --grid
+          Draw gridlines
+  -G, --grid-value <GRID_VALUE>
+          Value used for drawing gridlines. If value is fractional and 1.0 or less, it is taken as a percentage of the maximum data value (default: 65535.0)
+  -A, --grid-azimuth-step <GRID_AZIMUTH_STEP>
+          Azimuth step of vertical gridlines, in degrees (default: 10)
+  -E, --grid-elevation-step <GRID_ELEVATION_STEP>
+          Elevation step of horizonal gridlines, in degrees (default: 10)
+  -t, --transparent
+          Transparent background
+  -r, --azimuth <AZIMUTH>
+          Azimuth rotation
+  -s, --size <SIZE>
+          Image size used as length & height for polar projections (default: 2048)
+  -p, --projection <PROJECTION>
+          Mosaic projection (default: equirectangular) [possible values: equirectangular, perspective, equal-area, mercator, polar-equidistant, polar-stereographic, polar-equal-area, polar-orthographic, polar-rectilinear]
+  -P, --perspective <PERSPECTIVE>
+          Vertical perspective (ground, sky) for polar projections (default: ground) [possible values: sky, ground, ground-angle]
+  -e, --eye-height <EYE_HEIGHT>
+          Override eye height (meters) for polar projections
+  -d, --distance <DISTANCE>
+          Maximum distance (meters) for polar projections (default: 25.0)
+  -z, --max-zenith-angle <MAX_ZENITH_ANGLE>
+          Maximum angle from center (zenith or nadir) (default: 90/deg)
+  -h, --help
+          Print help
+  -V, --version
+          Print version
+```
+
+## Individual Image Projection
+Project images into a cylindrical or polar projection similar to `composite`, but as individual frames to be assembled later. The projection, perspective, distance, max zenith angle, and eye height work the same.
+
+### Usage
+```
+Usage: mru project [OPTIONS]
+
+Options:
+  -i, --input-files <INPUT_FILES>...
+          Input images
+  -t, --transparent
+          Transparent background
+  -r, --azimuth <AZIMUTH>
+          Azimuth rotation
+  -s, --size <SIZE>
+          Image size used as length & height for polar projections (default: 2048)
+  -d, --distance <DISTANCE>
+          Maximum distance (meters) for polar projections (default: 25.0)
+  -P, --perspective <PERSPECTIVE>
+          Vertical perspective (ground, sky) for polar projections (default: ground) [possible values: sky, ground, ground-angle]
+  -p, --projection <PROJECTION>
+          Mosaic projection (default: equirectangular) [possible values: equirectangular, perspective, equal-area, mercator, polar-equidistant, polar-stereographic, polar-equal-area, polar-orthographic, polar-rectilinear]
+  -e, --eye-height <EYE_HEIGHT>
+          Override eye height (meters) for polar projections
+  -z, --max-zenith-angle <MAX_ZENITH_ANGLE>
+          Maximum angle from center (zenith or nadir) (default: 90/deg)
+  -h, --help
+          Print help
+  -V, --version
+          Print version
+```
+
+## Mesh Generation
+Create 3D meshes using stereo pairs. 
+
+### Usage
+```
+Usage: mru stereo-mesh [OPTIONS] --left <LEFT> --right <RIGHT> --output <OUTPUT>
+
+Options:
+  -l, --left <LEFT>
+          Left image
+  -r, --right <RIGHT>
+          Right image
+  -o, --output <OUTPUT>
+          Output mesh (.obj)
+  -m, --min-range <MIN_RANGE>
+          Minimum range (meters)
+  -M, --max-range <MAX_RANGE>
+          Maximum range (meters)
+  -d, --density <DENSITY>
+          Point density (pixel step size)
+  -k, --kernel-size <KERNEL_SIZE>
+          Kernel size
+  -e, --max-lr-error-px <MAX_LR_ERROR_PX>
+          Maximum left/right consistency tolerance
+  -x, --max-miss-distance <MAX_MISS_DISTANCE>
+          Maximum convergent ray miss distance
+  -c, --min-correlation <MIN_CORRELATION>
+          Minimum point correlation coefficient
+  -H, --max-height-deviations <MAX_HEIGHT_DEVIATIONS>
+          Maximum deviations from the median height from the surface
+  -R, --max-edge-ratio <MAX_EDGE_RATIO>
+          Maximum length to range ratio of any edge before a face is discarded
+  -E, --max-edge-length <MAX_EDGE_LENGTH>
+          Maximum length of any edge before a face is discarded
+  -D, --downsample <DOWNSAMPLE>
+          Downsample scale. 1 or a power of 2 from 2-8  [possible values: 1, 2, 4, 8]
+  -p, --no-multithreading
+          Disable multithreaded processing
+  -h, --help
+          Print help
+  -V, --version
+          Print version
+```
+
+
+## Orthorectified Image Projection
+Use stereo images to create an orthorectified (vertical) projection. Rather than reprojecting using view angle onto a flat plane, this uses stereo images to locate pixels in 3d space. Options work the same as with `stereo-mesh`.
+
+### Usage
+```
+Usage: mru orthogonal-map [OPTIONS] --left <LEFT> --right <RIGHT> --output <OUTPUT>
+
+Options:
+  -l, --left <LEFT>
+          Left image
+  -r, --right <RIGHT>
+          Right image
+  -o, --output <OUTPUT>
+          Output image
+  -m, --min-range <MIN_RANGE>
+          Minimum range (meters)
+  -M, --max-range <MAX_RANGE>
+          Maximum range (meters)
+  -d, --density <DENSITY>
+          Point density
+  -k, --kernel-size <KERNEL_SIZE>
+          Kernel size
+  -e, --max-lr-error-px <MAX_LR_ERROR_PX>
+          Maximum left/right consistency tolerance
+  -x, --max-miss-distance <MAX_MISS_DISTANCE>
+          Maximum convergent ray miss distance
+  -c, --min-correlation <MIN_CORRELATION>
+          Minimum point correlation coefficient
+  -H, --max-height-deviations <MAX_HEIGHT_DEVIATIONS>
+          Maximum deviations from the median height from the surface
+  -R, --max-edge-ratio <MAX_EDGE_RATIO>
+          Maximum length to range ratio of any edge before a face is discarded
+  -E, --max-edge-length <MAX_EDGE_LENGTH>
+          Maximum length of any edge before a face is discarded
+  -p, --no-multithreading
+          Disable multithreaded processing
+  -s, --size <SIZE>
+          Image size used as length & height for the output map (default: 2048)
+  -D, --downsample <DOWNSAMPLE>
+          Downsample scale. 1 or a power of 2 from 2-8  [possible values: 1, 2, 4, 8]
+  -h, --help
+          Print help
+  -V, --version
+          Print version
+```
+
+## Mesh Merging
+Merges two or more Wavefront OBJ meshes into one.
+
+### Usage
+```
+Usage: mru merge-mesh [OPTIONS] --output <OUTPUT>
+
+Options:
+  -i, --input-files <INPUT_FILES>...  Input meshes
+  -o, --output <OUTPUT>               Output mesh (.obj)
+  -h, --help                          Print help
+  -V, --version                       Print version
+```
+
+
+## Image Overlay
+Overlay images of the same dimensions.
+
+### Usage
+```
+Usage: mru overlay [OPTIONS] --output <OUTPUT>
+
+Options:
+  -i, --input-files <INPUT_FILES>...  Input images
+  -o, --output <OUTPUT>               Output image
+  -h, --help                          Print help
+  -V, --version                       Print version
+```
+
+## Stereo Range
+Generate range (distance from origin) images from stereo pairs.
+
+### Usage
+```
+Usage: mru range [OPTIONS] --left <LEFT> --right <RIGHT> --output <OUTPUT>
+
+Options:
+  -l, --left <LEFT>            Left image
+  -r, --right <RIGHT>          Right image
+  -o, --output <OUTPUT>        Output image
+  -m, --min-range <MIN_RANGE>  Minimum range (meters)
+  -M, --max-range <MAX_RANGE>  Maximum range (meters)
+  -s, --stretch                Stretch to full value range
+  -S, --apply-scaling          Apply camera model scaling according to image scale factor
+  -h, --help                   Print help
+  -V, --version                Print version
+```
+
+
+## Deep Space Network Events
+Lists past and planned DSN event information.
+
+### Usage
+```
+Usage: mru dsn-events [OPTIONS]
+
+Options:
+  -o, --orbiter <ORBITER>...       Limit to orbiter(s)
+  -d, --dss <DSS>...               Limit to dss(s)
+  -f, --future                     Limit to future events
+  -m, --max-results <MAX_RESULTS>  Maximum result rows
+  -h, --help                       Print help
+  -V, --version                    Print version
+```
+
+### Example:
+
+```
+mru dsn-events -f -m 10
++---------+-------------+---------------------+---------------------+-----+
+| Orbiter | Event Type  | Start Time          | End Time            | DSS |
++---------+-------------+---------------------+---------------------+-----+
+| TGO     | DSNDownlink | 2026-12-03 23:24:13 | 2026-12-04 00:40:29 |     |
++---------+-------------+---------------------+---------------------+-----+
+| MRO     | DSNTrack    | 2026-12-04 00:05:00 | 2026-12-04 06:15:00 | 63  |
++---------+-------------+---------------------+---------------------+-----+
+| ODY     | DSNTrack    | 2026-12-04 00:45:00 | 2026-12-04 07:15:00 | 54  |
++---------+-------------+---------------------+---------------------+-----+
+| MRO     | DSNUplink   | 2026-12-04 00:49:44 | 2026-12-04 01:57:23 | 63  |
++---------+-------------+---------------------+---------------------+-----+
+| MRO     | DSNDownlink | 2026-12-04 01:02:50 | 2026-12-04 02:06:26 |     |
++---------+-------------+---------------------+---------------------+-----+
+| TGO     | DSNDownlink | 2026-12-04 01:22:12 | 2026-12-04 01:45:46 |     |
++---------+-------------+---------------------+---------------------+-----+
+| ODY     | DSNUplink   | 2026-12-04 01:56:31 | 2026-12-04 03:10:41 | 54  |
++---------+-------------+---------------------+---------------------+-----+
+| ODY     | DSNDownlink | 2026-12-04 02:23:55 | 2026-12-04 03:18:45 |     |
++---------+-------------+---------------------+---------------------+-----+
+| MRO     | DSNUplink   | 2026-12-04 02:41:51 | 2026-12-04 03:49:38 | 63  |
++---------+-------------+---------------------+---------------------+-----+
+| MRO     | DSNDownlink | 2026-12-04 02:55:06 | 2026-12-04 03:58:43 |     |
++---------+-------------+---------------------+---------------------+-----+
+```
+
+## Deep Space Network Status
+List DSN status information
+
+### Usage
+```
+Usage: mru dsn-status
+
+Options:
+  -h, --help     Print help
+  -V, --version  Print version
+```
+
 
 ## References
 
