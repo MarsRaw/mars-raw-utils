@@ -6,11 +6,12 @@ use crate::{
     enums::{self, Instrument},
     flatfield,
     marsimage::MarsImage,
+    memcache::load_image,
     register_calibrator, util,
 };
 
 use anyhow::Result;
-use sciimg::{imagebuffer, path};
+use sciimg::path;
 
 #[derive(Copy, Clone)]
 pub struct M20SuperCam {}
@@ -46,11 +47,9 @@ impl Calibration for M20SuperCam {
         )
         .unwrap();
         vprintln!("Loading supercam mask from {}", mask_file_path);
-        let mut mask = imagebuffer::ImageBuffer::from_file(mask_file_path.as_str()).unwrap();
-        mask = mask
-            .get_subframe(1, 1, mask.width - 2, mask.height - 2)
-            .expect("Failed to extract subframe of M20 SuperCam mask image");
-        raw.apply_alpha(&mask);
+        let mask = load_image(mask_file_path)?;
+        raw.apply_alpha(mask.get_band(0));
+        raw.image.set_using_alpha(true);
 
         let data_max = if cal_context.apply_ilt {
             vprintln!("Decompanding...");
@@ -82,8 +81,7 @@ impl Calibration for M20SuperCam {
         );
 
         if cal_context.auto_subframing {
-            raw.image
-                .crop(1, 1, raw.image.width - 2, raw.image.height - 2);
+            raw.crop(1, 1, raw.image.width - 2, raw.image.height - 2);
         }
 
         if cal_context.decorrelate_color {
@@ -96,7 +94,6 @@ impl Calibration for M20SuperCam {
 
         vprintln!("Writing to disk...");
         raw.update_history();
-        raw.image.set_using_alpha(true);
         match raw.save(&out_file) {
             Ok(_) => cal_ok(cal_context, &out_file),
             Err(why) => {

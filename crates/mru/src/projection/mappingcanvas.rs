@@ -192,8 +192,19 @@ fn project_files_to_canvas<Mc: MappingCanvas + ?Sized>(
     canvas: &mut Mc,
 ) -> Result<Image> {
     if options.draw_grid {
+        // By default, the data value is taken literally as a specific value used to draw the grid lines.
+        // However, if the value is 1.0 or less it is taken as a percentage of the maximum data value (65535).
+        // If the provided value exceeds the maximum amount, we cut that off.
+        let grid_data_value = if options.grid_data_value > 65535.0 {
+            65535.0
+        } else if options.grid_data_value > 1.0 {
+            options.grid_data_value
+        } else {
+            options.grid_data_value * 65535.0
+        };
+
         canvas.draw_grid(
-            options.grid_data_value,
+            grid_data_value,
             options.grid_azimuth_step,
             options.grid_elevation_step,
         );

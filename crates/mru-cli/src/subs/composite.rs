@@ -26,6 +26,27 @@ pub struct Composite {
     #[arg(long, short, help = "Draw gridlines")]
     grid: bool,
 
+    #[arg(
+        long,
+        short = 'G',
+        help = "Value used for drawing gridlines. If value is fractional and 1.0 or less, it is taken as a percentage of the maximum data value (default: 65535.0)"
+    )]
+    grid_value: Option<f32>,
+
+    #[arg(
+        long,
+        short = 'A',
+        help = "Azimuth step of vertical gridlines, in degrees (default: 10)"
+    )]
+    grid_azimuth_step: Option<usize>,
+
+    #[arg(
+        long,
+        short = 'E',
+        help = "Elevation step of horizonal gridlines, in degrees (default: 10)"
+    )]
+    grid_elevation_step: Option<usize>,
+
     #[arg(long, short = 't', help = "Transparent background")]
     transparent: bool,
 
@@ -116,6 +137,9 @@ impl RunnableSubcommand for Composite {
             draw_grid: self.grid,
             transparent: self.transparent,
             initial_origin: None,
+            grid_data_value: self.grid_value.unwrap_or(65535.0),
+            grid_azimuth_step: self.grid_azimuth_step.unwrap_or(10),
+            grid_elevation_step: self.grid_elevation_step.unwrap_or(10),
             ..Default::default()
         })?;
 
