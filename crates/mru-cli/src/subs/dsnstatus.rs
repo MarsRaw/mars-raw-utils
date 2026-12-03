@@ -125,7 +125,7 @@ fn print_target(target: &Target, spacecraft_map: &SpacecraftHashMap) {
         );
     }
 
-    if target.rtlt > 0 {
+    if target.rtlt > 0.0 {
         println!("              Round-trip Light Time: {}", target.rtlt);
     }
 }

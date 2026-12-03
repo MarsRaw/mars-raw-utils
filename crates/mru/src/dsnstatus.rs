@@ -103,8 +103,8 @@ pub struct Target {
     #[serde(rename = "@downlegRange", with = "as_i64")]
     pub downleg_range: i64,
 
-    #[serde(rename = "@rtlt", with = "as_i32")]
-    pub rtlt: i32,
+    #[serde(rename = "@rtlt", with = "as_f32")]
+    pub rtlt: f32,
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Default)]
