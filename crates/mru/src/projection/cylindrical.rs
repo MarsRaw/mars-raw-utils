@@ -1,6 +1,6 @@
 use crate::{
     composite::{CompositeOptions, ExtentCont, ProjectionCont},
-    enums::Projection,
+    enums::{Eye, Projection},
     marsimage::MarsImage,
     projection::mappingcanvas::{MapExtent, MappingCanvas},
 };
@@ -289,6 +289,7 @@ pub struct AzEl {
     pub el: f64,
 }
 
+#[derive(Debug)]
 pub struct MapCanvas {
     pub ctx: CylindricalMapExtent,
     pub quat: Option<Quaternion>,
@@ -399,6 +400,10 @@ impl MapCanvas {
 }
 
 impl MappingCanvas for MapCanvas {
+    fn anaglyph(&self) -> bool {
+        self.anaglyph
+    }
+
     fn draw_grid(&mut self, data_value: f32, azimuth_step: usize, elevation_step: usize) {
         let grid_bottom = ((self.ctx.bottom_lat / 10.0).floor() * 10.0) as i32;
         let grid_top = ((self.ctx.top_lat / 10.0).ceil() * 10.0) as i32;
@@ -415,8 +420,12 @@ impl MappingCanvas for MapCanvas {
         }
     }
 
-    fn paint_tri(&mut self, tri: &Triangle, avg_pixels: bool) {
-        self.canvas.paint_tri(tri, avg_pixels);
+    fn paint_tri(&mut self, tri: &Triangle, avg_pixels: bool, eye: Eye) {
+        self.canvas
+            .paint_tri_with_channel_rule(tri, avg_pixels, |c| {
+                (c == 0 && matches!(eye, Eye::Left | Eye::DontCare))
+                    || ((c == 1 || c == 2) && matches!(eye, Eye::Right | Eye::DontCare))
+            });
     }
 
     fn image_ls_to_map_xy(

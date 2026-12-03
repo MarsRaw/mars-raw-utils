@@ -1,4 +1,7 @@
-use crate::projection::mappingcanvas::{MapExtent, MappingCanvas};
+use crate::{
+    enums::Eye,
+    projection::mappingcanvas::{MapExtent, MappingCanvas},
+};
 use anyhow::{Error, Result, anyhow, bail};
 use sciimg::{
     camera::{
@@ -420,6 +423,7 @@ impl RadialMap {
 /////////////////////////////////
 /////////////////////////////////
 
+#[derive(Debug)]
 pub struct MapCanvas {
     pub ctx: PolarMapExtent,
     pub quat: Option<Quaternion>,
@@ -511,6 +515,10 @@ impl MapCanvas {
 }
 
 impl MappingCanvas for MapCanvas {
+    fn anaglyph(&self) -> bool {
+        false
+    }
+
     fn draw_grid(&mut self, data_value: f32, azimuth_step: usize, elevation_step: usize) {
         let grid_bottom = -90;
         let grid_top = 90;
@@ -527,7 +535,8 @@ impl MappingCanvas for MapCanvas {
         }
     }
 
-    fn paint_tri(&mut self, tri: &Triangle, avg_pixels: bool) {
+    fn paint_tri(&mut self, tri: &Triangle, avg_pixels: bool, _: Eye) {
+        // Not using eye for polar since anaglyph is sorta useless here and thus not supported
         self.canvas.paint_tri(tri, avg_pixels);
     }
 

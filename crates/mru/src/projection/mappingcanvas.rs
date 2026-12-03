@@ -9,12 +9,14 @@ use sciimg::{
 
 use crate::{
     composite::{CompositeOptions, ProjectionCont},
+    enums::Eye,
     marsimage::MarsImage,
     projection::{
         self,
         cylindrical::{self},
         polar::{self},
     },
+    util,
 };
 
 pub trait MapExtent {
@@ -29,9 +31,11 @@ pub trait MapExtent {
 }
 
 pub trait MappingCanvas {
+    fn anaglyph(&self) -> bool;
+
     fn draw_grid(&mut self, data_value: f32, azimuth_step: usize, elevation_step: usize);
 
-    fn paint_tri(&mut self, tri: &Triangle, avg_pixels: bool);
+    fn paint_tri(&mut self, tri: &Triangle, avg_pixels: bool, eye: Eye);
 
     fn image_ls_to_map_xy(
         &self,
@@ -58,6 +62,16 @@ pub fn project_file_to_canvas<Mc: MappingCanvas + ?Sized>(
     let mut input_model = match img.get_cahvor() {
         Some(input_model) => input_model,
         None => return Err(anyhow!("CAHVOR not found for image, cannot continue")),
+    };
+
+    let eye = if canvas.anaglyph() {
+        match util::filename_char_at_pos(input_file, 1) {
+            'R' => Eye::Right,
+            'L' => Eye::Left,
+            _ => Eye::DontCare,
+        }
+    } else {
+        Eye::DontCare
     };
 
     input_model = input_model.scale(scale_factor as f64, scale_factor as f64);
@@ -164,6 +178,7 @@ pub fn project_file_to_canvas<Mc: MappingCanvas + ?Sized>(
                         p2: tr.to_owned(),
                     },
                     false,
+                    eye,
                 );
             }
 
@@ -178,6 +193,7 @@ pub fn project_file_to_canvas<Mc: MappingCanvas + ?Sized>(
                         p2: br.to_owned(),
                     },
                     false,
+                    eye,
                 );
             }
         }
