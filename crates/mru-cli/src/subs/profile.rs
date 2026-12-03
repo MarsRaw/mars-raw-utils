@@ -109,6 +109,11 @@ impl RunnableSubcommand for Profile {
                     }
                     println!("Decorrelated Color Stretch: {}", profile.decorrelate_color);
                     println!("Output Filename Suffix: {}", profile.filename_suffix);
+
+                    println!("Desmear Epsilon: {}", profile.desmear_epsilon);
+                    println!("sRGB Color Correction: {}", profile.srgb_color_correction);
+                    println!("Automatic Subframing: {}", profile.auto_subframing);
+                    println!("Debayering Algorithm: {:?}", profile.debayer_method);
                 }
                 Err(why) => {
                     error!("Error: {}", why);
