@@ -8,7 +8,7 @@ use sciimg::{
         cahvore::Cahvore,
         model::{ImageCoordinate, LookVector},
     },
-    drawable::{Drawable, Triangle},
+    drawable::{Drawable, Point},
     image::Image,
     quaternion::Quaternion,
     vector::Vector,
@@ -61,12 +61,12 @@ pub fn vector_to_polar(v: &Vector, pole: Pole, map: RadialMap) -> PolarXY {
         Pole::Nadir => v.z,
     };
 
-    let theta = v.x.hypot(v.y).atan2(cos_theta);
+    let theta = fast_math::atan2(v.x.hypot(v.y) as f32, cos_theta as f32) as f64;
 
     let r = map.project(theta);
 
     // Azimuth, same definition as the cylindrical version
-    let az = v.y.atan2(v.x);
+    let az = fast_math::atan2(v.y as f32, v.x as f32) as f64;
 
     PolarXY {
         x: r * az.cos(),
@@ -535,9 +535,9 @@ impl MappingCanvas for MapCanvas {
         }
     }
 
-    fn paint_tri(&mut self, tri: &Triangle, avg_pixels: bool, _: Eye) {
+    fn paint_tri(&mut self, p0: &Point, p1: &Point, p2: &Point, avg_pixels: bool, _: Eye) {
         // Not using eye for polar since anaglyph is sorta useless here and thus not supported
-        self.canvas.paint_tri(tri, avg_pixels);
+        self.canvas.paint_tri(p0, p1, p2, avg_pixels);
     }
 
     fn image_ls_to_map_xy(

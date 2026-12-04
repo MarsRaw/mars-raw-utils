@@ -9,7 +9,6 @@ use mru::stereomesh::{StereoMeshOptions, find_xyz_points};
 
 use sciimg::drawable::Drawable;
 use sciimg::drawable::Point;
-use sciimg::drawable::Triangle;
 use sciimg::path::PathToStringExt;
 use sciimg::prelude::*;
 use sciimg::vector::Vector;
@@ -243,14 +242,7 @@ impl RunnableSubcommand for OrrMap {
                 band_1.get(c.raster_x, c.raster_y) as f64,
                 band_2.get(c.raster_x, c.raster_y) as f64,
             );
-            orr_map.paint_tri(
-                &Triangle {
-                    p0: a_pt,
-                    p1: b_pt,
-                    p2: c_pt,
-                },
-                false,
-            );
+            orr_map.paint_tri(&a_pt, &b_pt, &c_pt, false);
             Ok(())
         };
 

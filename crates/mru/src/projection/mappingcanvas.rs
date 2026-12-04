@@ -1,7 +1,7 @@
 use anyhow::{Result, anyhow};
 use sciimg::{
     camera::{cahvore::Cahvore, model::ImageCoordinate},
-    drawable::{Point, Triangle},
+    drawable::Point,
     image::Image,
     quaternion::Quaternion,
     vector::Vector,
@@ -35,7 +35,7 @@ pub trait MappingCanvas {
 
     fn draw_grid(&mut self, data_value: f32, azimuth_step: usize, elevation_step: usize);
 
-    fn paint_tri(&mut self, tri: &Triangle, avg_pixels: bool, eye: Eye);
+    fn paint_tri(&mut self, p0: &Point, p1: &Point, p2: &Point, avg_pixels: bool, eye: Eye);
 
     fn image_ls_to_map_xy(
         &self,
@@ -82,6 +82,11 @@ pub fn project_file_to_canvas<Mc: MappingCanvas + ?Sized>(
 
     let origin_diff = input_model.c().subtract(initial_origin);
 
+    let mut tl_pt = Point::default_rgb();
+    let mut tr_pt = Point::default_rgb();
+    let mut bl_pt = Point::default_rgb();
+    let mut br_pt = Point::default_rgb();
+
     for x in 0..(img.image.width - 1) {
         for y in 0..(img.image.height - 1) {
             if !band_0.get_mask_at_point(x, y) || !img.image.get_alpha_at(x, y) {
@@ -101,14 +106,15 @@ pub fn project_file_to_canvas<Mc: MappingCanvas + ?Sized>(
                     &origin_diff,
                 )?
                 .map(|ls| {
-                    Point::create_rgb(
+                    tl_pt.reuse_rgb(
                         ls.sample,
                         ls.line,
                         band_0.get(x, y) as f64,
                         band_1.get(x, y) as f64,
                         band_2.get(x, y) as f64,
                     )
-                });
+                })
+                .is_some();
 
             let tr_ls = canvas
                 .image_ls_to_map_xy(
@@ -120,14 +126,15 @@ pub fn project_file_to_canvas<Mc: MappingCanvas + ?Sized>(
                     &origin_diff,
                 )?
                 .map(|ls| {
-                    Point::create_rgb(
+                    tr_pt.reuse_rgb(
                         ls.sample,
                         ls.line,
                         band_0.get(x + 1, y) as f64,
                         band_1.get(x + 1, y) as f64,
                         band_2.get(x + 1, y) as f64,
                     )
-                });
+                })
+                .is_some();
 
             let bl_ls = canvas
                 .image_ls_to_map_xy(
@@ -139,14 +146,15 @@ pub fn project_file_to_canvas<Mc: MappingCanvas + ?Sized>(
                     &origin_diff,
                 )?
                 .map(|ls| {
-                    Point::create_rgb(
+                    bl_pt.reuse_rgb(
                         ls.sample,
                         ls.line,
                         band_0.get(x, y + 1) as f64,
                         band_1.get(x, y + 1) as f64,
                         band_2.get(x, y + 1) as f64,
                     )
-                });
+                })
+                .is_some();
 
             let br_ls = canvas
                 .image_ls_to_map_xy(
@@ -158,43 +166,22 @@ pub fn project_file_to_canvas<Mc: MappingCanvas + ?Sized>(
                     &origin_diff,
                 )?
                 .map(|ls| {
-                    Point::create_rgb(
+                    br_pt.reuse_rgb(
                         ls.sample,
                         ls.line,
                         band_0.get(x + 1, y + 1) as f64,
                         band_1.get(x + 1, y + 1) as f64,
                         band_2.get(x + 1, y + 1) as f64,
                     )
-                });
+                })
+                .is_some();
 
-            if let Some(tl) = &tl_ls
-                && let Some(bl) = &bl_ls
-                && let Some(tr) = &tr_ls
-            {
-                canvas.paint_tri(
-                    &Triangle {
-                        p0: tl.to_owned(),
-                        p1: bl.to_owned(),
-                        p2: tr.to_owned(),
-                    },
-                    false,
-                    eye,
-                );
+            if tl_ls && bl_ls && tr_ls {
+                canvas.paint_tri(&tl_pt, &bl_pt, &tr_pt, false, eye);
             }
 
-            if let Some(tr) = &tr_ls
-                && let Some(bl) = &bl_ls
-                && let Some(br) = &br_ls
-            {
-                canvas.paint_tri(
-                    &Triangle {
-                        p0: tr.to_owned(),
-                        p1: bl.to_owned(),
-                        p2: br.to_owned(),
-                    },
-                    false,
-                    eye,
-                );
+            if tr_ls && bl_ls && br_ls {
+                canvas.paint_tri(&tr_pt, &bl_pt, &br_pt, false, eye);
             }
         }
     }

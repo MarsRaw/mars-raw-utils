@@ -5,12 +5,13 @@ use crate::{
     projection::mappingcanvas::{MapExtent, MappingCanvas},
 };
 use anyhow::{Error, Result, anyhow, bail};
+use fast_math;
 use sciimg::{
     camera::{
         cahvore::Cahvore,
         model::{ImageCoordinate, LookVector},
     },
-    drawable::{Drawable, Triangle},
+    drawable::{Drawable, Point},
     image::Image,
     quaternion::Quaternion,
     vector::Vector,
@@ -77,13 +78,13 @@ impl CylMap {
 
 fn vector_to_cylindrical(v: &Vector, cyl_map: CylMap) -> AzEl {
     let (az, el) = cyl_map.project(
-        v.y.atan2(v.x).wrap_tau(),
-        (v.z).atan2(v.x.hypot(v.y)).wrap_pi(),
+        fast_math::atan2(v.y as f32, v.x as f32) as f64,
+        fast_math::atan2(v.z as f32, v.x.hypot(v.y) as f32) as f64,
     );
 
     AzEl {
-        el: -el.to_degrees(),
-        az: az.to_degrees(),
+        el: -el.wrap_pi().to_degrees(),
+        az: az.wrap_tau().to_degrees(),
     }
 }
 
@@ -420,9 +421,9 @@ impl MappingCanvas for MapCanvas {
         }
     }
 
-    fn paint_tri(&mut self, tri: &Triangle, avg_pixels: bool, eye: Eye) {
+    fn paint_tri(&mut self, p0: &Point, p1: &Point, p2: &Point, avg_pixels: bool, eye: Eye) {
         self.canvas
-            .paint_tri_with_channel_rule(tri, avg_pixels, |c| {
+            .paint_tri_with_channel_rule(p0, p1, p2, avg_pixels, |c| {
                 (c == 0 && matches!(eye, Eye::Left | Eye::DontCare))
                     || ((c == 1 || c == 2) && matches!(eye, Eye::Right | Eye::DontCare))
             });
