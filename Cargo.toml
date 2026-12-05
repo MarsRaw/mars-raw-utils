@@ -58,8 +58,9 @@ wildcard_imports = "deny"
 todo = "deny"
 
 [profile.release]
+lto = "fat"
 #debug = "line-tables-only"
-strip = true # Automatically strip symbols from the binary.
+strip = "symbols" # Automatically strip symbols from the binary.
 #debug = 2
 
 [patch.crates-io]
