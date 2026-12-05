@@ -82,108 +82,82 @@ pub fn project_file_to_canvas<Mc: MappingCanvas + ?Sized>(
 
     let origin_diff = input_model.c().subtract(initial_origin);
 
-    let mut tl_pt = Point::default_rgb();
-    let mut tr_pt = Point::default_rgb();
-    let mut bl_pt = Point::default_rgb();
-    let mut br_pt = Point::default_rgb();
+    let w = img.image.width;
+    let h = img.image.height;
 
-    for x in 0..(img.image.width - 1) {
-        for y in 0..(img.image.height - 1) {
+    let mut top = vec![Point::default_rgb(); w];
+    let mut top_bool = vec![false; w];
+
+    let mut bot = vec![Point::default_rgb(); w];
+    let mut bot_bool = vec![false; w];
+
+    let project_point = |canvas: &mut Mc,
+                         x: usize,
+                         y: usize,
+                         pt_list: &mut Vec<Point>,
+                         bl_list: &mut Vec<bool>|
+     -> Result<()> {
+        let ls = canvas.image_ls_to_map_xy(
+            &input_model,
+            &ImageCoordinate {
+                line: ((y + subframe.y) * scale_factor) as f64,
+                sample: ((x + subframe.x) * scale_factor) as f64,
+            },
+            &origin_diff,
+        )?;
+
+        bl_list[x] = ls
+            .map(|ls| {
+                pt_list[x].reuse_rgb(
+                    ls.sample,
+                    ls.line,
+                    band_0.get(x, y) as f64,
+                    band_1.get(x, y) as f64,
+                    band_2.get(x, y) as f64,
+                )
+            })
+            .is_some();
+        Ok(())
+    };
+
+    let project_row = |canvas: &mut Mc,
+                       row: usize,
+                       pt_list: &mut Vec<Point>,
+                       bl_list: &mut Vec<bool>|
+     -> Result<()> {
+        for x in 0..w {
+            project_point(canvas, x, row, pt_list, bl_list)?;
+        }
+        Ok(())
+    };
+
+    // Prime the first row...
+    project_row(canvas, 0, &mut top, &mut top_bool)?;
+
+    for y in 0..(h - 1) {
+        project_row(canvas, y + 1, &mut bot, &mut bot_bool)?;
+
+        for x in 0..(w - 1) {
             if !band_0.get_mask_at_point(x, y) || !img.image.get_alpha_at(x, y) {
                 continue;
             }
 
-            let full_frame_x = (x + subframe.x) * scale_factor;
-            let full_frame_y = (y + subframe.y) * scale_factor;
+            let (tl_b, tr_b, bl_b, br_b) =
+                (top_bool[x], top_bool[x + 1], bot_bool[x], bot_bool[x + 1]);
 
-            let tl_ls = canvas
-                .image_ls_to_map_xy(
-                    &input_model,
-                    &ImageCoordinate {
-                        line: full_frame_y as f64,
-                        sample: full_frame_x as f64,
-                    },
-                    &origin_diff,
-                )?
-                .map(|ls| {
-                    tl_pt.reuse_rgb(
-                        ls.sample,
-                        ls.line,
-                        band_0.get(x, y) as f64,
-                        band_1.get(x, y) as f64,
-                        band_2.get(x, y) as f64,
-                    )
-                })
-                .is_some();
+            let (tl_p, tr_p, bl_p, br_p) = (&top[x], &top[x + 1], &bot[x], &bot[x + 1]);
 
-            let tr_ls = canvas
-                .image_ls_to_map_xy(
-                    &input_model,
-                    &ImageCoordinate {
-                        line: full_frame_y as f64,
-                        sample: (full_frame_x + scale_factor) as f64,
-                    },
-                    &origin_diff,
-                )?
-                .map(|ls| {
-                    tr_pt.reuse_rgb(
-                        ls.sample,
-                        ls.line,
-                        band_0.get(x + 1, y) as f64,
-                        band_1.get(x + 1, y) as f64,
-                        band_2.get(x + 1, y) as f64,
-                    )
-                })
-                .is_some();
-
-            let bl_ls = canvas
-                .image_ls_to_map_xy(
-                    &input_model,
-                    &ImageCoordinate {
-                        line: (full_frame_y + scale_factor) as f64,
-                        sample: full_frame_x as f64,
-                    },
-                    &origin_diff,
-                )?
-                .map(|ls| {
-                    bl_pt.reuse_rgb(
-                        ls.sample,
-                        ls.line,
-                        band_0.get(x, y + 1) as f64,
-                        band_1.get(x, y + 1) as f64,
-                        band_2.get(x, y + 1) as f64,
-                    )
-                })
-                .is_some();
-
-            let br_ls = canvas
-                .image_ls_to_map_xy(
-                    &input_model,
-                    &ImageCoordinate {
-                        line: (full_frame_y + scale_factor) as f64,
-                        sample: (full_frame_x + scale_factor) as f64,
-                    },
-                    &origin_diff,
-                )?
-                .map(|ls| {
-                    br_pt.reuse_rgb(
-                        ls.sample,
-                        ls.line,
-                        band_0.get(x + 1, y + 1) as f64,
-                        band_1.get(x + 1, y + 1) as f64,
-                        band_2.get(x + 1, y + 1) as f64,
-                    )
-                })
-                .is_some();
-
-            if tl_ls && bl_ls && tr_ls {
-                canvas.paint_tri(&tl_pt, &bl_pt, &tr_pt, false, eye);
+            if tl_b && bl_b && tr_b {
+                canvas.paint_tri(tl_p, bl_p, tr_p, false, eye);
             }
 
-            if tr_ls && bl_ls && br_ls {
-                canvas.paint_tri(&tr_pt, &bl_pt, &br_pt, false, eye);
+            if tr_b && bl_b && br_b {
+                canvas.paint_tri(tr_p, bl_p, br_p, false, eye);
             }
         }
+
+        std::mem::swap(&mut top, &mut bot); // old bottom becomes new top
+        std::mem::swap(&mut top_bool, &mut bot_bool); // old bottom becomes new top
     }
 
     Ok(())
