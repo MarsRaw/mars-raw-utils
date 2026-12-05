@@ -86,6 +86,9 @@ pub struct Project {
         help = "Maximum angle from center (zenith or nadir) (default: 90/deg)"
     )]
     max_zenith_angle: Option<f64>,
+
+    #[arg(long, short = 'm', help = "Render in monochrome")]
+    mono: bool,
 }
 
 fn mast_azimuth_from_metadata(image: &MarsImage) -> Result<f64> {
@@ -127,6 +130,7 @@ fn project_image(
     polar_view: PolarView,
     projection: Projection,
     transparent: bool,
+    mono: bool,
     initial_origin: Option<Vector>,
     map_extent: Option<ExtentCont>,
 ) -> Result<()> {
@@ -164,6 +168,7 @@ fn project_image(
         transparent,
         initial_origin,
         map_extent,
+        mono,
         ..Default::default()
     };
 
@@ -282,6 +287,7 @@ impl RunnableSubcommand for Project {
                 transparent: self.transparent,
                 initial_origin,
                 map_extent: None,
+                mono: self.mono,
                 ..Default::default()
             })?)
         } else {
@@ -298,6 +304,7 @@ impl RunnableSubcommand for Project {
                 polar_view,
                 projection,
                 self.transparent,
+                self.mono,
                 initial_origin,
                 map_ext,
             )

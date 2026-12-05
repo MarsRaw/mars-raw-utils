@@ -303,12 +303,18 @@ impl MapCanvas {
         ctx: CylindricalMapExtent,
         quat: Option<Quaternion>,
         anaglyph: bool,
+        mono: bool,
         transparent: bool,
     ) -> MapCanvas {
+        let canvas = match mono {
+            true => Image::create_mono_masked(ctx.width, ctx.height, !transparent),
+            false => Image::create_masked(ctx.width, ctx.height, !transparent),
+        };
+
         MapCanvas {
             ctx,
             quat,
-            canvas: Image::create_masked(ctx.width, ctx.height, !transparent),
+            canvas,
             anaglyph,
         }
     }
@@ -405,6 +411,10 @@ impl MappingCanvas for MapCanvas {
         self.anaglyph
     }
 
+    fn mono(&self) -> bool {
+        self.canvas.num_bands() == 1
+    }
+
     fn draw_grid(&mut self, data_value: f32, azimuth_step: usize, elevation_step: usize) {
         let grid_bottom = ((self.ctx.bottom_lat / 10.0).floor() * 10.0) as i32;
         let grid_top = ((self.ctx.top_lat / 10.0).ceil() * 10.0) as i32;
@@ -473,6 +483,7 @@ pub fn create_map_canvas(
         extent.to_owned(),
         quat.to_owned(),
         options.anaglyph,
+        options.mono,
         options.transparent,
     )
 }

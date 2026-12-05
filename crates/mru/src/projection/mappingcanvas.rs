@@ -33,6 +33,8 @@ pub trait MapExtent {
 pub trait MappingCanvas {
     fn anaglyph(&self) -> bool;
 
+    fn mono(&self) -> bool;
+
     fn draw_grid(&mut self, data_value: f32, azimuth_step: usize, elevation_step: usize);
 
     fn paint_tri(&mut self, p0: &Point, p1: &Point, p2: &Point, avg_pixels: bool, eye: Eye);
@@ -54,7 +56,12 @@ pub fn project_file_to_canvas<Mc: MappingCanvas + ?Sized>(
     input_file: &str,
     initial_origin: &Vector,
 ) -> Result<()> {
-    let img = MarsImage::open(input_file)?;
+    let is_mono = canvas.mono();
+
+    let img = match is_mono {
+        true => MarsImage::open(input_file)?.to_grayscale()?,
+        false => MarsImage::open(input_file)?,
+    };
 
     let subframe = img.get_subframe_region();
     let scale_factor = img.get_scale_factor();
@@ -76,20 +83,48 @@ pub fn project_file_to_canvas<Mc: MappingCanvas + ?Sized>(
 
     input_model = input_model.scale(scale_factor as f64, scale_factor as f64);
 
-    let band_0 = img.image.get_band(0);
-    let band_1 = img.image.get_band(1);
-    let band_2 = img.image.get_band(2);
+    let (band_0, band_1, band_2) = match is_mono {
+        true => (Some(img.image.get_band(0)), None, None),
+        false => (
+            Some(img.image.get_band(0)),
+            Some(img.image.get_band(1)),
+            Some(img.image.get_band(2)),
+        ),
+    };
+
+    // let band_0 = img.image.get_band(0);
+    // let band_1 = img.image.get_band(1);
+    // let band_2 = img.image.get_band(2);
 
     let origin_diff = input_model.c().subtract(initial_origin);
 
     let w = img.image.width;
     let h = img.image.height;
 
-    let mut top = vec![Point::default_rgb(); w];
+    let default_point = match is_mono {
+        true => Point::default(),
+        false => Point::default_rgb(),
+    };
+
+    let mut top = vec![default_point.clone(); w];
     let mut top_bool = vec![false; w];
 
-    let mut bot = vec![Point::default_rgb(); w];
+    let mut bot = vec![default_point; w];
     let mut bot_bool = vec![false; w];
+
+    let reuse_point = |pt_list: &mut Vec<Point>, x: usize, y: usize, ls: &ImageCoordinate| {
+        if is_mono {
+            pt_list[x].reuse_mono(ls.sample, ls.line, band_0.unwrap().get(x, y) as f64);
+        } else {
+            pt_list[x].reuse_rgb(
+                ls.sample,
+                ls.line,
+                band_0.unwrap().get(x, y) as f64,
+                band_1.unwrap().get(x, y) as f64,
+                band_2.unwrap().get(x, y) as f64,
+            );
+        }
+    };
 
     let project_point = |canvas: &mut Mc,
                          x: usize,
@@ -108,13 +143,14 @@ pub fn project_file_to_canvas<Mc: MappingCanvas + ?Sized>(
 
         bl_list[x] = ls
             .map(|ls| {
-                pt_list[x].reuse_rgb(
-                    ls.sample,
-                    ls.line,
-                    band_0.get(x, y) as f64,
-                    band_1.get(x, y) as f64,
-                    band_2.get(x, y) as f64,
-                )
+                reuse_point(pt_list, x, y, &ls)
+                // pt_list[x].reuse_rgb(
+                //     ls.sample,
+                //     ls.line,
+                //     band_0.get(x, y) as f64,
+                //     band_1.get(x, y) as f64,
+                //     band_2.get(x, y) as f64,
+                // )
             })
             .is_some();
         Ok(())
@@ -138,7 +174,7 @@ pub fn project_file_to_canvas<Mc: MappingCanvas + ?Sized>(
         project_row(canvas, y + 1, &mut bot, &mut bot_bool)?;
 
         for x in 0..(w - 1) {
-            if !band_0.get_mask_at_point(x, y) || !img.image.get_alpha_at(x, y) {
+            if !band_0.unwrap().get_mask_at_point(x, y) || !img.image.get_alpha_at(x, y) {
                 continue;
             }
 

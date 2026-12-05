@@ -68,6 +68,7 @@ pub struct CompositeOptions {
     pub transparent: bool,
     pub initial_origin: Option<Vector>,
     pub map_extent: Option<ExtentCont>,
+    pub mono: bool,
 }
 
 impl Default for CompositeOptions {
@@ -86,6 +87,7 @@ impl Default for CompositeOptions {
             transparent: Default::default(),
             initial_origin: Default::default(),
             map_extent: None,
+            mono: false,
         }
     }
 }

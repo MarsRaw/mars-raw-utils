@@ -99,6 +99,9 @@ pub struct Composite {
         help = "Maximum angle from center (zenith or nadir) (default: 90/deg)"
     )]
     max_zenith_angle: Option<f64>,
+
+    #[arg(long, short = 'm', help = "Render in monochrome")]
+    mono: bool,
 }
 
 impl RunnableSubcommand for Composite {
@@ -140,6 +143,7 @@ impl RunnableSubcommand for Composite {
             grid_data_value: self.grid_value.unwrap_or(65535.0),
             grid_azimuth_step: self.grid_azimuth_step.unwrap_or(10),
             grid_elevation_step: self.grid_elevation_step.unwrap_or(10),
+            mono: self.mono,
             ..Default::default()
         })?;
 

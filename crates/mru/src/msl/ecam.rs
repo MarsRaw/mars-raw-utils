@@ -141,6 +141,8 @@ impl Calibration for MslEcam {
             raw.image.crop(1, 1, crop_to_width, crop_to_height);
         }
 
+        raw = raw.to_grayscale()?;
+
         vprintln!("Writing to disk...");
         raw.update_history();
 

@@ -435,13 +435,14 @@ impl MapCanvas {
         ctx: PolarMapExtent,
         quat: Option<Quaternion>,
         max_edge_length: usize,
+        mono: bool,
         transparent: bool,
     ) -> MapCanvas {
-        MapCanvas {
-            ctx,
-            quat,
-            canvas: Image::create_masked(max_edge_length, max_edge_length, !transparent),
-        }
+        let canvas = match mono {
+            true => Image::create_mono_masked(max_edge_length, max_edge_length, !transparent),
+            false => Image::create_masked(max_edge_length, max_edge_length, !transparent),
+        };
+        MapCanvas { ctx, quat, canvas }
     }
 
     fn vector_at_az_el(az: f64, el: f64) -> Vector {
@@ -519,6 +520,10 @@ impl MappingCanvas for MapCanvas {
         false
     }
 
+    fn mono(&self) -> bool {
+        self.canvas.num_bands() == 1
+    }
+
     fn draw_grid(&mut self, data_value: f32, azimuth_step: usize, elevation_step: usize) {
         let grid_bottom = -90;
         let grid_top = 90;
@@ -594,6 +599,7 @@ pub fn create_map_canvas(
         extent.to_owned(),
         quat.to_owned(),
         options.max_edge_length_polar,
+        options.mono,
         options.transparent,
     )
 }
