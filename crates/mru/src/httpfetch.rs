@@ -5,6 +5,7 @@ use reqwest::Client;
 use reqwest::Url;
 use std::cmp::min;
 use std::env;
+use std::sync::LazyLock;
 use std::time::Duration;
 
 // Convention is to seperate your stuff from stuff another viewer is likely to know, there's a new
@@ -17,9 +18,20 @@ use std::string::String;
 use crate::constants;
 use crate::util::string_is_valid_u64;
 
+static HTTP_CLIENT: LazyLock<Client> = LazyLock::new(|| {
+    let timeout = match get_timeout_seconds() {
+        Ok(timeout) => timeout,
+        Err(_) => DEFAULT_TIMEOUT,
+    };
+
+    Client::builder()
+        .timeout(Duration::from_secs(timeout))
+        .build()
+        .expect("Failed to create reqwest client")
+});
+
 pub struct HttpFetcher {
     //uri: String, // Use reqwest::Url.
-    client: Client,
     uri: Url,
     timeout: std::time::Duration, //would normally just leave this in the ClientBuilder..
     numparams: u32,
@@ -62,9 +74,6 @@ impl HttpFetcher {
                     uri: uri.parse::<Url>()?,
                     timeout: Duration::from_secs(timeout_seconds),
                     numparams: 0,
-                    client: Client::builder()
-                        .timeout(Duration::from_secs(timeout_seconds))
-                        .build()?,
                 })
             }
             Err(why) => Err(why),
@@ -91,7 +100,7 @@ impl HttpFetcher {
     async fn fetch(&self) -> Result<SimpleHttpResponse> {
         info!("Request URI: {}", self.uri);
 
-        let res = match self.client.get(self.uri.as_str()).send().await {
+        let res = match HTTP_CLIENT.get(self.uri.as_str()).send().await {
             Ok(res) => res,
             Err(why) => return Err(anyhow!("HTTP remote error: {:?}", why)),
         };
@@ -108,7 +117,7 @@ impl HttpFetcher {
     ) -> Result<SimpleHttpResponse> {
         info!("Request URI: {}", self.uri);
 
-        let res = match self.client.get(self.uri.as_str()).send().await {
+        let res = match HTTP_CLIENT.get(self.uri.as_str()).send().await {
             Ok(res) => res,
             Err(why) => return Err(anyhow!("HTTP remote error (monitored): {:?}", why)),
         };
