@@ -19,3 +19,20 @@ docker cp ${CONTAINER_ID}:/mars/target/debian/mru_${MRU_VERSION}-1_amd64.deb dis
 docker rm -f ${CONTAINER_ID}  || true
 docker rmi -f ${DOCKER_IMAGE_NAME} || true
 
+if [ -f "dist/release/mru_${MRU_VERSION}-1_amd64.deb" -a ! -f "dist/release/mru_${MRU_VERSION}-1_amd64.deb.asc" ]; then
+
+    gpg --armor --detach-sign -u "Kevin M. Gill <kmsmgill@gmail.com>" dist/release/mru_${MRU_VERSION}-1_amd64.deb
+
+    # Create detached signature
+    if [ ! -f "dist/release/mru_${MRU_VERSION}-1_amd64.deb.asc" ]; then
+        gpg --armor --detach-sign -u "Kevin M. Gill <kmsmgill@gmail.com>" dist/release/mru_${MRU_VERSION}-1_amd64.deb
+        mv -f mru_${MRU_VERSION}-1_amd64.deb.asc dist/release/mru_${MRU_VERSION}-1_amd64.deb.asc
+    fi
+
+    # Generate public key
+    if [ ! -f dist/release/RPM-GPG-KEY-release-signing-key.asc ]; then 
+        gpg --armor --export "Kevin M. Gill <kmsmgill@gmail.com>" > dist/release/RPM-GPG-KEY-release-signing-key.asc 
+    fi
+
+fi
+
