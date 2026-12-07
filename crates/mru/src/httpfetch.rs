@@ -30,6 +30,12 @@ static HTTP_CLIENT: LazyLock<Client> = LazyLock::new(|| {
         .expect("Failed to create reqwest client")
 });
 
+// static CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
+
+pub fn client() -> Client {
+    HTTP_CLIENT.clone()
+}
+
 pub struct HttpFetcher {
     //uri: String, // Use reqwest::Url.
     uri: Url,
@@ -100,7 +106,7 @@ impl HttpFetcher {
     async fn fetch(&self) -> Result<SimpleHttpResponse> {
         info!("Request URI: {}", self.uri);
 
-        let res = match HTTP_CLIENT.get(self.uri.as_str()).send().await {
+        let res = match client().get(self.uri.as_str()).send().await {
             Ok(res) => res,
             Err(why) => return Err(anyhow!("HTTP remote error: {:?}", why)),
         };
@@ -117,7 +123,7 @@ impl HttpFetcher {
     ) -> Result<SimpleHttpResponse> {
         info!("Request URI: {}", self.uri);
 
-        let res = match HTTP_CLIENT.get(self.uri.as_str()).send().await {
+        let res = match client().get(self.uri.as_str()).send().await {
             Ok(res) => res,
             Err(why) => return Err(anyhow!("HTTP remote error (monitored): {:?}", why)),
         };
