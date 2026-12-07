@@ -47,7 +47,7 @@ jobs:
     - uses: "actions-rs/cargo@v1"
       with:
         command: "test"
-        args: "-p mru -p mru-cli --no-fail-fast -- --nocapture --skip test_psyche_instrument_fetches"
+        args: "-p mru -p mru-cli --no-fail-fast -- --nocapture --skip test_psyche_instrument_fetches --test-threads=1"
 
   fmt:
     name: "Cargo format"

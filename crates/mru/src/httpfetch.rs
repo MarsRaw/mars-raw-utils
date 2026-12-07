@@ -18,33 +18,6 @@ use std::string::String;
 use crate::constants;
 use crate::util::string_is_valid_u64;
 
-static HTTP_CLIENT: LazyLock<Client> = LazyLock::new(|| {
-    let timeout = match get_timeout_seconds() {
-        Ok(timeout) => timeout,
-        Err(_) => DEFAULT_TIMEOUT,
-    };
-
-    Client::builder()
-        .timeout(Duration::from_secs(timeout))
-        .build()
-        .expect("Failed to create reqwest client")
-});
-
-// static CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
-
-pub fn client() -> Client {
-    HTTP_CLIENT.clone()
-}
-
-pub struct HttpFetcher {
-    //uri: String, // Use reqwest::Url.
-    uri: Url,
-    timeout: std::time::Duration, //would normally just leave this in the ClientBuilder..
-    numparams: u32,
-}
-
-const DEFAULT_TIMEOUT: u64 = 60;
-
 fn get_timeout_seconds() -> Result<u64> {
     if let Ok(v) = env::var(constants::env::HTTP_TIMEOUT_VAR) {
         if string_is_valid_u64(v.as_str()) {
@@ -57,6 +30,44 @@ fn get_timeout_seconds() -> Result<u64> {
         Ok(DEFAULT_TIMEOUT)
     }
 }
+
+fn create_client() -> Client {
+    let timeout = match get_timeout_seconds() {
+        Ok(timeout) => timeout,
+        Err(_) => DEFAULT_TIMEOUT,
+    };
+
+    Client::builder()
+        .timeout(Duration::from_secs(timeout))
+        .build()
+        .expect("Failed to create reqwest client")
+}
+
+lazy_static! {
+    static ref HTTP_CLIENT: LazyLock<Client> = LazyLock::new(create_client);
+}
+
+// static CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
+
+// fn client() -> Client {
+//     // #[cfg(test)]
+//     // {
+//     //     create_client()
+//     // }
+//     // #[cfg(not(test))]
+//     // {
+//     HTTP_CLIENT.clone()
+//     // }
+// }
+
+pub struct HttpFetcher {
+    //uri: String, // Use reqwest::Url.
+    uri: Url,
+    timeout: std::time::Duration, //would normally just leave this in the ClientBuilder..
+    numparams: u32,
+}
+
+const DEFAULT_TIMEOUT: u64 = 60;
 
 #[derive(Debug)]
 pub struct SimpleHttpResponse {
@@ -106,7 +117,7 @@ impl HttpFetcher {
     async fn fetch(&self) -> Result<SimpleHttpResponse> {
         info!("Request URI: {}", self.uri);
 
-        let res = match client().get(self.uri.as_str()).send().await {
+        let res = match HTTP_CLIENT.get(self.uri.as_str()).send().await {
             Ok(res) => res,
             Err(why) => return Err(anyhow!("HTTP remote error: {:?}", why)),
         };
@@ -123,7 +134,7 @@ impl HttpFetcher {
     ) -> Result<SimpleHttpResponse> {
         info!("Request URI: {}", self.uri);
 
-        let res = match client().get(self.uri.as_str()).send().await {
+        let res = match HTTP_CLIENT.get(self.uri.as_str()).send().await {
             Ok(res) => res,
             Err(why) => return Err(anyhow!("HTTP remote error (monitored): {:?}", why)),
         };
