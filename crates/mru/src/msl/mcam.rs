@@ -95,7 +95,6 @@ impl Calibration for MslMastcam {
                 flat.image.crop(160, 0, 1344, 1200);
                 inpaint_mask = inpaint_mask.get_subframe(160, 0, 1344, 1200).unwrap();
             }
-
             if raw.image.get_mode() == ImageMode::U8BIT {
                 flat.image
                     .normalize_to_12bit_with_max(lut.max() as f32, 255.0);
@@ -117,6 +116,12 @@ impl Calibration for MslMastcam {
             } else if raw.image.width == 1456 && raw.image.height == 640 {
                 flat.image.crop(96, 280, 1456, 640);
                 inpaint_mask = inpaint_mask.get_subframe(96, 280, 1456, 640).unwrap();
+            } else if raw.image.width == 672 && raw.image.height == 896 {
+                flat.image.crop(112, 48, 672, 896);
+                inpaint_mask = inpaint_mask.get_subframe(112, 48, 672, 896).unwrap();
+            } else if raw.image.width == 752 && raw.image.height == 432 {
+                flat.image.crop(96, 384, 752, 432);
+                inpaint_mask = inpaint_mask.get_subframe(96, 384, 752, 432).unwrap();
             }
 
             if raw.image.get_mode() == ImageMode::U8BIT {
