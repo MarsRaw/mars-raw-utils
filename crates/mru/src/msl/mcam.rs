@@ -69,11 +69,13 @@ impl Calibration for MslMastcam {
         let mut inpaint_mask = inpaintmask::load_mask(instrument).unwrap();
         let mut flat = flatfield::load_flat(instrument).unwrap();
 
+        // Cropping out the dark pixels
+
         if raw.image.width == 1536 {
             raw.image.crop(161, 0, 1328, raw.image.height);
         }
 
-        if raw.image.height == 1600 && raw.image.height == 1200 {
+        if raw.image.width == 1600 && raw.image.height == 1200 {
             raw.image.crop(125, 13, 1328, 1184);
         }
 
