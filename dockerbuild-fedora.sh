@@ -31,7 +31,6 @@ if [ -f "dist/release/mru-${MRU_VERSION}-1.x86_64.rpm" ]; then
     # Create detached signature
     if [ ! -f "dist/release/mru-${MRU_VERSION}-1.x86_64.rpm.asc" ]; then
         gpg --armor --detach-sign -u "Kevin M. Gill <kmsmgill@gmail.com>" dist/release/mru-${MRU_VERSION}-1.x86_64.rpm
-        mv mru-${MRU_VERSION}-1.x86_64.rpm.asc dist/release/mru-${MRU_VERSION}-1.x86_64.rpm.asc
     fi
 
     # Verify signature against package
