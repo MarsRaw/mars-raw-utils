@@ -21,36 +21,36 @@ stump = { git = "https://github.com/MarsRaw/stump.git" }
 vicar = { git = "https://github.com/MarsRaw/vicar-rs.git" }
 
 # External
-image = "0.25.9"
-clap = { version = "4.2.7", features = ["derive"] }
+image = "0.25.10"
+clap = { version = "4.6.10", features = ["derive"] }
 serde_json = "1.0.157"
-reqwest = { version = "0.13.1", features = ["stream"] }
-toml = "1.0.6"
+reqwest = { version = "0.13.5", features = ["stream"] }
+toml = "1.2.3"
 serde = { version = "1.0.230", features = ["derive"] }
 string-builder = "0.2.0"
-gif = "0.14.1"
-rayon = "1.7.0"
-chrono = { version = "0.4.19", features = ["serde"] }
+gif = "0.14.2"
+rayon = "1.12.0"
+chrono = { version = "0.4.45", features = ["serde"] }
 dirs = "7.0.0"
-wild = "2.0.4"
+wild = "2.2.1"
 colored = "3.1.1"
-backtrace = "0.3.65"
-lazy_static = "1.4.0"
-anyhow = "1.0.65"
-tokio = { version = "1.21.2", features = ["full"] }
-glob = "0.3.0"
-regex = "1.7.0"
-url = "2.3.1"
-futures-util = "0.3.28"
-indicatif = "0.18.3"
+backtrace = "0.3.77"
+lazy_static = "1.5.1"
+anyhow = "1.0.105"
+tokio = { version = "1.54.1", features = ["full"] }
+glob = "0.3.4"
+regex = "1.13.2"
+url = "2.5.9"
+futures-util = "0.3.34"
+indicatif = "0.18.6"
 cli-table = "0.6.0"
 itertools = "0.15.0"
-futures = "0.3.28"
+futures = "0.3.34"
 dateparser = "0.3.1"
 quick-xml = { version = "0.42", features = ["serialize", "overlapped-lists"] }
-num-format = "0.4"
+num-format = "0.4.4"
 inventory = "0.3.25"
-fast-math = "0.1"
+fast-math = "0.1.1"
 
 [workspace.lints.clippy]
 too_many_arguments = "deny"
