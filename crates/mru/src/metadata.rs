@@ -1,11 +1,13 @@
 use crate::enums::{Instrument, Mission, Projection};
 use crate::serializers::{
-    as_cahvore, as_quaternion, as_subframe_opt, as_tuple, as_utc_datetime, as_utc_datetime_opt,
-    default_blank, default_false, default_vec_f64_none,
+    as_tuple, as_utc_datetime, as_utc_datetime_opt, default_blank, default_false,
+    default_vec_f64_none,
 };
+
 use chrono::{DateTime, Utc};
 use sciimg::prelude::*;
 use sciimg::quaternion::Quaternion;
+use sciimg::vector::Vector;
 use serde::{Deserialize, Serialize};
 
 use anyhow::{Result, anyhow};
@@ -91,12 +93,11 @@ pub struct SurfaceMetadata {
 
     pub date_taken_mars: Option<String>,
 
-    #[serde(with = "as_subframe_opt")]
     pub subframe_rect: Option<Subframe>,
     pub scale_factor: u32,
     pub instrument: String,
     pub filter_name: Option<String>,
-    pub camera_vector: Option<Vec<f64>>,
+    pub camera_vector: Option<Vector>,
     pub mast_az: Option<f64>,
     pub mast_el: Option<f64>,
     pub sclk: Option<f64>,
@@ -110,20 +111,16 @@ pub struct SurfaceMetadata {
     #[serde(with = "as_tuple", default = "default_vec_f64_none")]
     pub dimension: Option<Vec<f64>>,
 
-    #[serde(with = "as_tuple")]
-    pub camera_position: Option<Vec<f64>>,
+    pub camera_position: Option<Vector>,
 
-    #[serde(with = "as_tuple", default = "default_vec_f64_none")]
-    pub xyz: Option<Vec<f64>>,
+    pub xyz: Option<Vector>,
 
     pub camera_model_type: Option<String>,
     pub site: Option<u32>,
     pub drive: Option<u32>,
 
-    #[serde(with = "as_cahvore")]
     pub camera_model_component_list: Cahvore,
 
-    #[serde(with = "as_quaternion")]
     pub attitude: Option<Quaternion>,
 }
 

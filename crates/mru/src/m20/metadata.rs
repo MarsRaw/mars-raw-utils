@@ -11,6 +11,7 @@ use anyhow::anyhow;
 use chrono::{DateTime, Utc};
 use sciimg::prelude::*;
 use sciimg::quaternion::Quaternion;
+use sciimg::vector::Vector;
 use serde::{Deserialize, Serialize};
 use std::fs::File;
 use std::io::Read;
@@ -134,15 +135,28 @@ impl MetadataConvert for ImageRecord {
                 },
                 instrument: self.camera.instrument.clone(),
                 filter_name: None,
-                camera_vector: self.camera.camera_vector.clone(),
+                // camera_vector: Some(Vector::from_vec(&self.camera.camera_vector).unwrap()),
+                camera_vector: self
+                    .camera
+                    .camera_vector
+                    .clone()
+                    .map(|cv| Vector::from_vec(&cv).unwrap()),
                 mast_az: None,
                 mast_el: None,
                 sclk: self.extended.sclk.parse::<f64>().ok(),
                 thumbnail: self.sample_type == "Thumbnail",
                 sample_type: String::new(),
                 dimension: None,
-                camera_position: self.camera.camera_position.clone(),
-                xyz: self.extended.xyz.as_ref().cloned(),
+                camera_position: self
+                    .camera
+                    .camera_position
+                    .clone()
+                    .map(|cp| Vector::from_vec(&cp).unwrap()),
+                xyz: self
+                    .extended
+                    .xyz
+                    .clone()
+                    .map(|c| Vector::from_vec(&c).unwrap()),
                 camera_model_type: Some(self.camera.camera_model_type.clone()),
                 site: Some(self.site),
                 drive: self.drive.parse::<u32>().ok(),

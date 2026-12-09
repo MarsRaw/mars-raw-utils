@@ -1,12 +1,10 @@
-use crate::{
-    constants,
-    util::{string_is_valid_f64, string_is_valid_u64},
-};
+use crate::constants;
 use anyhow::{Result, anyhow};
+use sciimg::{numeric::Numeric, util};
 use serde::{Deserialize, Deserializer};
 use string_builder::Builder;
 
-fn vec_to_str(v: &[f64]) -> String {
+fn vec_to_str<T: Numeric>(v: &[T]) -> String {
     let mut b = Builder::default();
 
     for item in v {
@@ -21,49 +19,20 @@ fn vec_to_str(v: &[f64]) -> String {
     format!("({})", s)
 }
 
-fn usize_vec_to_str(v: &[usize]) -> String {
-    let mut b = Builder::default();
-
-    for item in v {
-        b.append(format!("{},", item));
-    }
-
-    let mut s = b.string().unwrap();
-    if !s.is_empty() {
-        s.remove(s.len() - 1);
-    }
-
-    format!("({})", s)
-}
-
-fn str_to_vec(s: &str) -> Result<Vec<f64>> {
-    let mut tuple_vec: Vec<f64> = Vec::new();
+fn str_to_vec<T: Numeric>(s: &str) -> Result<Vec<T>> {
+    let mut tuple_vec: Vec<T> = Vec::new();
     let mut s0 = String::from(s);
     s0.remove(0);
     s0.remove(s0.len() - 1);
     let split = s0.split(',');
     for n in split {
         let n_t = n.trim();
-        if string_is_valid_f64(n_t) {
-            tuple_vec.push(n_t.parse::<f64>().unwrap());
-        } else {
-            error!("Encoutered invalid float value string: {}", n_t);
-            return Err(anyhow!(constants::status::INVALID_FLOAT_VALUE));
-        }
-    }
-    Ok(tuple_vec)
-}
-
-fn str_to_usize_vec(s: &str) -> Result<Vec<usize>> {
-    let mut tuple_vec: Vec<usize> = Vec::new();
-    let mut s0 = String::from(s);
-    s0.remove(0);
-    s0.remove(s0.len() - 1);
-    let split = s0.split(',');
-    for n in split {
-        let n_t = n.trim();
-        if string_is_valid_u64(n_t) {
-            tuple_vec.push(n_t.parse::<usize>().unwrap());
+        if util::string_is_valid_numeric::<T>(n_t) {
+            let parsed = match n_t.parse::<T>() {
+                Err(_) => return Err(anyhow!("Parse error: failure to parse {}", n_t)),
+                Ok(parsed) => parsed,
+            };
+            tuple_vec.push(parsed);
         } else {
             error!("Encoutered invalid float value string: {}", n_t);
             return Err(anyhow!(constants::status::INVALID_FLOAT_VALUE));
@@ -853,78 +822,5 @@ pub mod as_utc_datetime_opt {
                 Ok(v) => Ok(Some(v.0)),
             }
         }
-    }
-}
-
-/////////////////////////////////////////////////
-// Subframe to/from f64 tuple
-/////////////////////////////////////////////////
-pub mod as_subframe_opt {
-
-    use serde::{self, Deserialize, Deserializer, Serializer};
-
-    use anyhow::{Result, anyhow};
-
-    use crate::{
-        metadata::Subframe,
-        serializers::{str_to_usize_vec, usize_vec_to_str},
-    };
-
-    fn string_to_option_subframe(s: &str) -> Result<Option<Subframe>> {
-        match s {
-            "UNK" => Ok(None),
-            _ => {
-                let tuple_vec = str_to_usize_vec(s)?;
-
-                if tuple_vec.len() != 4 {
-                    return Err(anyhow!(
-                        "Invalid number of subframe parameters: {}",
-                        tuple_vec.len()
-                    ));
-                }
-
-                Ok(Some(Subframe {
-                    start_sample: tuple_vec[0],
-                    start_line: tuple_vec[1],
-                    width: tuple_vec[2],
-                    height: tuple_vec[3],
-                }))
-            }
-        }
-    }
-
-    pub fn serialize<S>(subframe_opt: &Option<Subframe>, serializer: S) -> Result<S::Ok, S::Error>
-    where
-        S: Serializer,
-    {
-        match subframe_opt {
-            None => serializer.serialize_unit(),
-            Some(v) => {
-                let s = usize_vec_to_str(&[v.start_sample, v.start_line, v.width, v.height]);
-                serializer.serialize_str(s.as_ref())
-            }
-        }
-    }
-
-    pub fn deserialize<'de, D>(deserializer: D) -> Result<Option<Subframe>, D::Error>
-    where
-        D: Deserializer<'de>,
-    {
-        let r: Result<&str, D::Error> = Deserialize::deserialize(deserializer);
-        match r {
-            Err(_) => Ok(None),
-            Ok(s) => string_to_option_subframe(s).map_err(serde::de::Error::custom),
-        }
-    }
-
-    #[test]
-    fn test_subframe_serialization() {
-        let sf = string_to_option_subframe("(1,2,512,1024)")
-            .expect("Failed to parse subframe_rect tuple")
-            .unwrap();
-        assert_eq!(sf.start_sample, 1);
-        assert_eq!(sf.start_line, 2);
-        assert_eq!(sf.width, 512);
-        assert_eq!(sf.height, 1024)
     }
 }

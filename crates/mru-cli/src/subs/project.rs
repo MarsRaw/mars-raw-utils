@@ -98,7 +98,7 @@ fn mast_azimuth_from_metadata(image: &MarsImage) -> Result<f64> {
     };
 
     let cv = match &metadata.camera_vector {
-        Some(cv) => Vector::from_vec(cv)?,
+        Some(cv) => cv.to_owned(),
         None => Vector::default(),
     }
     .normalized();

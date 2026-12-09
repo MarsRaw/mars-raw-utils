@@ -9,6 +9,7 @@ use crate::{
 use chrono::{DateTime, Utc};
 use sciimg::prelude::*;
 use sciimg::quaternion::Quaternion;
+use sciimg::vector::Vector;
 
 use std::fs::File;
 use std::io::Read;
@@ -125,15 +126,21 @@ impl MetadataConvert for ImageRecord {
                 scale_factor: self.scale_factor,
                 instrument: self.instrument.clone(),
                 filter_name: None,
-                camera_vector: self.camera_vector.clone(),
+                camera_vector: self
+                    .camera_vector
+                    .clone()
+                    .map(|c| Vector::from_vec(&c).unwrap()),
                 mast_az: None,
                 mast_el: None,
                 sclk: Some(self.spacecraft_clock),
                 thumbnail: self.is_thumbnail,
                 sample_type: String::new(),
                 dimension: None,
-                camera_position: self.camera_position.clone(),
-                xyz: self.xyz.as_ref().cloned(),
+                camera_position: self
+                    .camera_position
+                    .clone()
+                    .map(|c| Vector::from_vec(&c).unwrap()),
+                xyz: self.xyz.clone().map(|c| Vector::from_vec(&c).unwrap()),
                 camera_model_type: self.camera_model_type.clone(),
                 site: self.site,
                 drive: self.drive,
