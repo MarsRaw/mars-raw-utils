@@ -1,0 +1,110 @@
+{
+  "flight_mission": "Mars2020",
+  "processing": {
+    "decompand": false,
+    "debayer": false,
+    "flatfield": false,
+    "radiometric": false,
+    "inpaint": false,
+    "cropped": false,
+    "linearized": false,
+    "history": []
+  },
+  "image": {
+    "link": "https://mars.nasa.gov/mars2020/multimedia/raw-images/NRF_0731_0731848568_991ECM_N0361610NCAM12731_04_195J",
+    "credit": "NASA/JPL-Caltech",
+    "imageid": "NRF_0731_0731848568_991ECM_N0361610NCAM12731_04_195J",
+    "caption": "",
+    "date_taken_utc": "2023-03-11T23:26:11.688+00:00",
+    "date_received": "2023-03-12T09:50:08+00:00",
+    "remote_image_url": "https://mars.nasa.gov/mars2020-raw-images/pub/ods/surface/sol/00731/ids/edr/browse/ncam/NRF_0731_0731848568_991ECM_N0361610NCAM12731_04_195J01.png",
+    "created_at": "",
+    "updated_at": "",
+    "derived_filename": "NRF_0731_0731848568_991ECM_N0361610NCAM12731_04_195J01.png"
+  },
+  "mission": {
+    "Surface": {
+      "sol": 731,
+      "date_taken_mars": "Sol-00731M16:16:40.653",
+      "subframe_rect": {
+        "start_sample": 2545,
+        "start_line": 1,
+        "width": 2576,
+        "height": 1936
+      },
+      "scale_factor": 2,
+      "instrument": "NAVCAM_RIGHT",
+      "filter_name": null,
+      "camera_vector": {
+        "x": -0.9779622748539599,
+        "y": 0.19551609527041863,
+        "z": -0.07323418226945919
+      },
+      "mast_az": null,
+      "mast_el": null,
+      "sclk": 731848569.851,
+      "thumbnail": false,
+      "sample_type": "",
+      "dimension": null,
+      "camera_position": {
+        "x": 0.57409,
+        "y": 0.460145,
+        "z": -1.94506
+      },
+      "xyz": {
+        "x": -90.8518,
+        "y": -173.488,
+        "z": -3.44068
+      },
+      "camera_model_type": "CAHVORE",
+      "site": 36,
+      "drive": 1610,
+      "camera_model_component_list": {
+        "c": {
+          "x": 0.57409,
+          "y": 0.460145,
+          "z": -1.94506
+        },
+        "a": {
+          "x": -0.811535,
+          "y": 0.532626,
+          "z": 0.240282
+        },
+        "h": {
+          "x": -824.337,
+          "y": -1223.95,
+          "z": 0.351512
+        },
+        "v": {
+          "x": -496.164,
+          "y": 321.169,
+          "z": 1666.04
+        },
+        "o": {
+          "x": -0.811482,
+          "y": 0.533042,
+          "z": 0.23954
+        },
+        "r": {
+          "x": 4.24e-7,
+          "y": 0.0517186,
+          "z": -0.0187155
+        },
+        "e": {
+          "x": 1.2e-8,
+          "y": 3e-8,
+          "z": -3e-9
+        },
+        "pupil_type": "General",
+        "linearity": 0.0
+      },
+      "attitude": {
+        "q0": 0.0778897,
+        "q1": 0.0199107,
+        "q2": 0.0231323,
+        "q3": -0.996495
+      }
+    }
+  },
+  "mosaic": null
+}
