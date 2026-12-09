@@ -1,5 +1,6 @@
 use crate::enums::Mission;
 use crate::metadata::MissionMetadata::Surface;
+use crate::metadata::Subframe;
 use crate::serializers::{as_cahvore, as_quaternion, as_tuple, as_utc_datetime};
 use crate::{
     constants,
@@ -111,7 +112,10 @@ impl MetadataConvert for ImageRecord {
             mission: Surface(SurfaceMetadata {
                 sol: self.sol,
                 date_taken_mars: self.extended.lmst.clone(),
-                subframe_rect: self.subframe_rect.as_ref().cloned(),
+                subframe_rect: self
+                    .subframe_rect
+                    .as_ref()
+                    .map(|v| Subframe::from_vec_f64(v)),
                 scale_factor: self.scale_factor.unwrap_or(1),
                 instrument: self.instrument.clone(),
                 filter_name: None,

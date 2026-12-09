@@ -1,4 +1,4 @@
-use mru::metadata::MissionMetadata;
+use mru::metadata::{MissionMetadata, Subframe};
 
 use crate::subs::runnable::RunnableSubcommand;
 use anyhow::{Result, anyhow};
@@ -76,7 +76,7 @@ impl RunnableSubcommand for M20EcamAssemble {
         // Runs each tile through the level matching algorithms
         if !self.nobright {
             vprintln!("Computing relative brightnesses");
-            ncamlevels::match_levels(&mut tiles);
+            ncamlevels::match_levels(&mut tiles)?;
         } else {
             vprintln!("Skipping the computation of relative brightnesses");
         }
@@ -135,12 +135,12 @@ impl RunnableSubcommand for M20EcamAssemble {
         // Update the subframe region to reflect the cropped composite
         match &mut metadata.mission {
             MissionMetadata::Surface(surface_metadata) => {
-                surface_metadata.subframe_rect = Some(vec![
-                    1.0 + tl_x as f64,
-                    1.0 + tl_y as f64,
-                    composite.width as f64 * surface_metadata.scale_factor as f64,
-                    composite.height as f64 * surface_metadata.scale_factor as f64,
-                ]);
+                surface_metadata.subframe_rect = Some(Subframe {
+                    start_sample: 1 + tl_x,
+                    start_line: 1 + tl_y,
+                    width: composite.width * surface_metadata.scale_factor as usize,
+                    height: composite.height * surface_metadata.scale_factor as usize,
+                });
             }
             MissionMetadata::Flight(_) => return Err(anyhow!("Invalid metadata for image")),
         }

@@ -264,9 +264,9 @@ impl BufferGetBorderOverLap for Image {
 pub fn determine_match_normalize_high(
     target: &NavcamTile,
     adjust: &NavcamTile,
-) -> (f32, f32, f32, f32) {
-    let target_tile_id = target.get_tile_id();
-    let adjust_tile_id = adjust.get_tile_id();
+) -> Result<(f32, f32, f32, f32)> {
+    let target_tile_id = target.get_tile_id()?;
+    let adjust_tile_id = adjust.get_tile_id()?;
 
     let (mut target_subframe, mut adjust_subframe) = get_subframes_for_tile_id_pair(
         &target.image.image,
@@ -309,13 +309,17 @@ pub fn determine_match_normalize_high(
 
     let (adjust_min, adjust_max) = adjust_subframe.get_min_max_all_channel();
     let (target_min, target_max) = target_subframe.get_min_max_all_channel();
-    (adjust_min, adjust_max, target_min, target_max)
+    Ok((adjust_min, adjust_max, target_min, target_max))
 }
 
 fn get_image_index_by_id(images: &[NavcamTile], tile_id: usize) -> Option<usize> {
     let mut found_image_index = None;
     for (i, _) in images.iter().enumerate() {
-        if images[i].get_tile_id() == tile_id {
+        let img_tile_id = match images[i].get_tile_id() {
+            Ok(tile_id) => tile_id,
+            Err(_) => return None,
+        };
+        if img_tile_id == tile_id {
             vprintln!(
                 "Image found for tile id {}: {:?}",
                 tile_id,
@@ -328,7 +332,10 @@ fn get_image_index_by_id(images: &[NavcamTile], tile_id: usize) -> Option<usize>
     found_image_index
 }
 
-pub fn match_levels_with_pairs(images: &mut [NavcamTile], pair_list: &Vec<Vec<usize>>) {
+pub fn match_levels_with_pairs(
+    images: &mut [NavcamTile],
+    pair_list: &Vec<Vec<usize>>,
+) -> Result<()> {
     for pair in pair_list {
         let target_index_opt = get_image_index_by_id(images, pair[0]);
         let adjust_index_opt = get_image_index_by_id(images, pair[1]);
@@ -343,7 +350,7 @@ pub fn match_levels_with_pairs(images: &mut [NavcamTile], pair_list: &Vec<Vec<us
         vprintln!("Checking pair ({}, {})", pair[0], pair[1]);
 
         let (adjust_min, adjust_max, normalization_factor_low, normalization_factor_high) =
-            determine_match_normalize_high(&images[target_index], &images[adjust_index]);
+            determine_match_normalize_high(&images[target_index], &images[adjust_index])?;
 
         vprintln!(
             "Adjusting pair ({}, {}) with high value of {}",
@@ -383,15 +390,16 @@ pub fn match_levels_with_pairs(images: &mut [NavcamTile], pair_list: &Vec<Vec<us
                 adjust_max,
             );
     }
+    Ok(())
 }
 
-pub fn match_levels(images: &mut [NavcamTile]) {
+pub fn match_levels(images: &mut [NavcamTile]) -> Result<()> {
     if images.is_empty() {
-        return;
+        return Ok(());
     }
 
     if images[0].get_scale_factor() == 2 {
-        match_levels_with_pairs(images, &vec![vec![1, 4], vec![1, 7], vec![7, 10]]);
+        match_levels_with_pairs(images, &vec![vec![1, 4], vec![1, 7], vec![7, 10]])?;
     } else if images[0].get_scale_factor() == 1 {
         match_levels_with_pairs(
             images,
@@ -415,9 +423,9 @@ pub fn match_levels(images: &mut [NavcamTile]) {
                 vec![8, 12],
                 vec![12, 16],
             ],
-        );
+        )?;
     }
-
+    Ok(())
     /*
     for pair in FRAME_MATCH_PAIRS_SCALEFACTOR_2.iter() {
         let target_index_opt = get_image_index_by_id(images, pair[0]);

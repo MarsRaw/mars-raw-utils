@@ -25,12 +25,7 @@
     "Surface": {
       "sol": 670,
       "date_taken_mars": "Sol-00670M13:03:40.477",
-      "subframe_rect": [
-        1.0,
-        1.0,
-        1288.0,
-        968.0
-      ],
+      "subframe_rect": "(1,1,1288,968)",
       "scale_factor": 1,
       "instrument": "NAVCAM_LEFT",
       "filter_name": null,

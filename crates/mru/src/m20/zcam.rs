@@ -1,4 +1,4 @@
-use crate::metadata::MissionMetadata;
+use crate::metadata::{MissionMetadata, Subframe};
 use crate::register_calibrator;
 use crate::{
     calibfile,
@@ -170,10 +170,10 @@ impl Calibration for M20MastcamZ {
 
                 if let Some(rect) = &subframe_rect {
                     flat.crop(
-                        rect[0] as usize - 1,
-                        rect[1] as usize - 1,
-                        rect[2] as usize,
-                        rect[3] as usize,
+                        rect.start_sample - 1,
+                        rect.start_line - 1,
+                        rect.width,
+                        rect.height,
                     );
                 }
 
@@ -193,10 +193,10 @@ impl Calibration for M20MastcamZ {
         if let Some(rect) = &subframe_rect {
             inpaint_mask = inpaint_mask
                 .get_subframe(
-                    rect[0] as usize - 1,
-                    rect[1] as usize - 1,
-                    rect[2] as usize,
-                    rect[3] as usize,
+                    rect.start_sample - 1,
+                    rect.start_line - 1,
+                    rect.width,
+                    rect.height,
                 )
                 .unwrap();
         }
@@ -219,15 +219,15 @@ impl Calibration for M20MastcamZ {
 
         if cal_context.auto_subframing {
             if let Some(rect) = &subframe_rect {
-                let new_rect = vec![
-                    rect[0] + 29.0,
-                    rect[1] + 9.0,
-                    rect[2] - 58.0,
-                    rect[3] - 18.0,
-                ];
+                let new_subframe = Subframe {
+                    start_sample: rect.start_sample + 29,
+                    start_line: rect.start_line + 9,
+                    width: rect.width - 58,
+                    height: rect.height - 18,
+                };
 
                 match &mut raw.metadata.mission {
-                    MissionMetadata::Surface(md) => md.subframe_rect = Some(new_rect),
+                    MissionMetadata::Surface(md) => md.subframe_rect = Some(new_subframe),
                     _ => {
                         return Err(anyhow!(
                             "Received nonsurface metadata when surface (rover) metadata was expected"

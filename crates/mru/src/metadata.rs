@@ -1,7 +1,7 @@
 use crate::enums::{Instrument, Mission, Projection};
 use crate::serializers::{
-    as_cahvore, as_quaternion, as_tuple, as_utc_datetime, as_utc_datetime_opt, default_blank,
-    default_false, default_vec_f64_none,
+    as_cahvore, as_quaternion, as_subframe_opt, as_tuple, as_utc_datetime, as_utc_datetime_opt,
+    default_blank, default_false, default_vec_f64_none,
 };
 use chrono::{DateTime, Utc};
 use sciimg::prelude::*;
@@ -13,6 +13,39 @@ use std::fs::File;
 use std::io::Read;
 use std::path::Path;
 use std::str::FromStr;
+
+#[derive(Serialize, Deserialize, Clone, Default, Debug, PartialEq)]
+pub struct Subframe {
+    // Weirdly, start_sample & start_line are 1 based
+    pub start_sample: usize,
+    pub start_line: usize,
+    pub width: usize,
+    pub height: usize,
+}
+
+impl Subframe {
+    pub fn from_vec(v: &[usize]) -> Self {
+        Subframe {
+            start_sample: v[0],
+            start_line: v[1],
+            width: v[2],
+            height: v[3],
+        }
+    }
+
+    pub fn from_vec_f64(v: &[f64]) -> Self {
+        Subframe {
+            start_sample: v[0] as usize,
+            start_line: v[1] as usize,
+            width: v[2] as usize,
+            height: v[3] as usize,
+        }
+    }
+
+    pub fn to_vec(&self) -> Vec<usize> {
+        vec![self.start_sample, self.start_line, self.width, self.height]
+    }
+}
 
 #[derive(Serialize, Deserialize, Clone, Default)]
 pub struct ProcessingState {
@@ -57,7 +90,9 @@ pub struct SurfaceMetadata {
     pub sol: u32,
 
     pub date_taken_mars: Option<String>,
-    pub subframe_rect: Option<Vec<f64>>,
+
+    #[serde(with = "as_subframe_opt")]
+    pub subframe_rect: Option<Subframe>,
     pub scale_factor: u32,
     pub instrument: String,
     pub filter_name: Option<String>,
@@ -107,7 +142,7 @@ pub struct FlightMetadata {
     pub distance: Option<u32>,
     pub orbit_number: Option<u32>,
     pub spacecraft_clock: Option<f64>,
-    pub subframe_rect: Option<Vec<f64>>,
+    pub subframe_rect: Option<Subframe>,
 }
 
 #[derive(Serialize, Deserialize, Clone)]

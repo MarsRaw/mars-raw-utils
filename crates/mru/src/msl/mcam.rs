@@ -5,6 +5,7 @@ use crate::{
     enums::Instrument,
     flatfield, inpaintmask,
     marsimage::MarsImage,
+    metadata::Subframe,
     register_calibrator, util,
 };
 
@@ -14,15 +15,34 @@ use anyhow::{Result, anyhow};
 
 // first sample, first line, width, height, downsample
 // TODO: Convert this to a struct in Metadata
-type Subframe = (usize, usize, usize, usize, usize);
+type SubframeTuple = (usize, usize, usize, usize, usize);
 
-fn center_sensor_subframe(width: usize, height: usize) -> Subframe {
+struct SubframeDownsample {
+    subframe: Subframe,
+    scale_factor: usize,
+}
+
+impl SubframeDownsample {
+    pub fn from_tuple(t: SubframeTuple) -> Self {
+        SubframeDownsample {
+            subframe: Subframe {
+                start_sample: t.0,
+                start_line: t.1,
+                width: t.2,
+                height: t.3,
+            },
+            scale_factor: t.4,
+        }
+    }
+}
+
+fn center_sensor_subframe(width: usize, height: usize) -> SubframeTuple {
     let start_sample = 1648 / 2 - width / 2;
     let start_line = 1200 / 2 - height / 2;
     (start_sample, start_line, width, height, 1)
 }
 
-fn get_expected_subframing_mast_left(width: usize, height: usize) -> Subframe {
+fn get_expected_subframing_mast_left(width: usize, height: usize) -> SubframeTuple {
     match (width, height) {
         (1648, 1200) => (1, 1, 1648, 1200, 1),
         (1600, 1200) => (33, 1, 1600, 1200, 1),
@@ -40,7 +60,7 @@ fn get_expected_subframing_mast_left(width: usize, height: usize) -> Subframe {
     }
 }
 
-fn get_expected_subframing_mast_right(width: usize, height: usize) -> Subframe {
+fn get_expected_subframing_mast_right(width: usize, height: usize) -> SubframeTuple {
     match (width, height) {
         (1648, 1200) => (1, 1, 1648, 1200, 1),
         (1600, 1200) => (33, 1, 1600, 1200, 1),
@@ -57,10 +77,14 @@ fn get_expected_subframing(
     instrument: Instrument,
     width: usize,
     height: usize,
-) -> Result<Subframe> {
+) -> Result<SubframeDownsample> {
     match instrument {
-        Instrument::MslMastcamLeft => Ok(get_expected_subframing_mast_left(width, height)),
-        Instrument::MslMastcamRight => Ok(get_expected_subframing_mast_right(width, height)),
+        Instrument::MslMastcamLeft => Ok(SubframeDownsample::from_tuple(
+            get_expected_subframing_mast_left(width, height),
+        )),
+        Instrument::MslMastcamRight => Ok(SubframeDownsample::from_tuple(
+            get_expected_subframing_mast_right(width, height),
+        )),
         _ => Err(anyhow!("Not a MastCam instrument")),
     }
 }
@@ -126,18 +150,18 @@ impl Calibration for MslMastcam {
 
         info!("Applying subframing to flat...");
         flat.image.crop(
-            subframing.0 - 1,
-            subframing.1 - 1,
-            subframing.2,
-            subframing.3,
+            subframing.subframe.start_sample - 1,
+            subframing.subframe.start_line - 1,
+            subframing.subframe.width,
+            subframing.subframe.height,
         );
 
         info!("Applying subframing to inpaint mask...");
         inpaint_mask = inpaint_mask.get_subframe(
-            subframing.0 - 1,
-            subframing.1 - 1,
-            subframing.2,
-            subframing.3,
+            subframing.subframe.start_sample - 1,
+            subframing.subframe.start_line - 1,
+            subframing.subframe.width,
+            subframing.subframe.height,
         )?;
 
         info!("Flatfielding...");
@@ -208,24 +232,24 @@ impl Calibration for MslMastcam {
         info!("Crop out dark pixels...");
         if cal_context.auto_subframing && raw.image.width == 1536 {
             raw.image.crop(161, 0, 1328, raw.image.height);
-            subframing.0 += 161;
+            subframing.subframe.start_sample += 161;
         } else if cal_context.auto_subframing
             && ((raw.image.width == 1600 && raw.image.height == 1200)
                 || (raw.image.width == 1648 && raw.image.height == 1200))
         {
             raw.image.crop(125, 13, 1328, 1184);
-            subframing.0 = 125;
-            subframing.1 = 13;
-            subframing.2 = 1328;
-            subframing.3 = 1184;
+            subframing.subframe.start_sample = 125;
+            subframing.subframe.start_line = 13;
+            subframing.subframe.width = 1328;
+            subframing.subframe.height = 1184;
         } else if cal_context.auto_subframing {
             // A basic default cropping to get rid of telemetry pixels
             raw.image
                 .crop(3, 3, raw.image.width - 6, raw.image.height - 6);
-            subframing.0 = 4;
-            subframing.1 = 4;
-            subframing.2 = raw.image.width - 6;
-            subframing.3 = raw.image.height - 6;
+            subframing.subframe.start_sample = 4;
+            subframing.subframe.start_line = 4;
+            subframing.subframe.width = raw.image.width - 6;
+            subframing.subframe.height = raw.image.height - 6;
         }
 
         info!("Apply subframing to metadata...");
@@ -234,13 +258,9 @@ impl Calibration for MslMastcam {
             Some(md) => md.clone(),
             None => return cal_fail(cal_context, &out_file),
         };
-        rover_metadata.subframe_rect = Some(vec![
-            subframing.0 as f64,
-            subframing.1 as f64,
-            subframing.2 as f64,
-            subframing.3 as f64,
-        ]);
-        rover_metadata.scale_factor = subframing.4 as u32;
+        rover_metadata.subframe_rect = Some(subframing.subframe);
+
+        rover_metadata.scale_factor = subframing.scale_factor as u32;
         raw.metadata.mission = crate::metadata::MissionMetadata::Surface(rover_metadata);
 
         info!("Writing to disk...");

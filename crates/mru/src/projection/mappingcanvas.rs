@@ -135,8 +135,8 @@ pub fn project_file_to_canvas<Mc: MappingCanvas + ?Sized>(
         let ls = canvas.image_ls_to_map_xy(
             &input_model,
             &ImageCoordinate {
-                line: ((y + subframe.y) * scale_factor) as f64,
-                sample: ((x + subframe.x) * scale_factor) as f64,
+                line: ((y + subframe.start_line) * scale_factor) as f64,
+                sample: ((x + subframe.start_sample) * scale_factor) as f64,
             },
             &origin_diff,
         )?;

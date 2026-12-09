@@ -1,7 +1,7 @@
 use anyhow::{Result, anyhow};
 use sciimg::{enums::ImageMode, image};
 
-use crate::marsimage::MarsImage;
+use crate::{marsimage::MarsImage, metadata::Subframe};
 
 lazy_static! {
     /// Matrix of expected tile ids in a scale factor 1 navcam image. These do not
@@ -92,14 +92,11 @@ impl NavcamTile {
 
     /// Determines tile coordinates from metadata `scale` and `subframe_region` fields
     pub fn get_tile_coordinates(&self) -> Option<TileCoordinates> {
-        let sf = self.get_subframe_region();
+        let sf = self.get_subframe_region()?;
         let scale = self.get_scale_factor();
 
-        if sf.len() != 4 {
-            return None;
-        }
-        let tl_x = (sf[0] / scale as f64).floor() as usize + 2;
-        let tl_y = (sf[1] / scale as f64).floor() as usize + 2;
+        let tl_x = (sf.start_sample as f64 / scale as f64).floor() as usize + 2;
+        let tl_y = (sf.start_line as f64 / scale as f64).floor() as usize + 2;
         let right_x = tl_x + self.image.image.width;
         let bottom_y = tl_y + self.image.image.height;
 
@@ -113,36 +110,44 @@ impl NavcamTile {
     }
 
     /// Proxies to scale factor specific `get_tile_id...` functions
-    pub fn get_tile_id(&self) -> usize {
+    pub fn get_tile_id(&self) -> Result<usize> {
         match self.get_scale_factor() {
             1 => self.get_tile_id_scale_factor_1(),
             2 => self.get_tile_id_scale_factor_2(),
-            _ => panic!("Error: Cannot determine tile id: Unsupported scale factor"),
+            _ => Err(anyhow!(
+                "Error: Cannot determine tile id: Unsupported scale factor"
+            )),
         }
     }
 
     /// Determines standardized tile id for scale factor 1 via coordinates
     /// in metadata `subframe_region` field
-    pub fn get_tile_id_scale_factor_1(&self) -> usize {
+    pub fn get_tile_id_scale_factor_1(&self) -> Result<usize> {
         if self.get_scale_factor() != 1 {
             panic!("Cannot determine scale factor 1 tile id on a scale factor != 1 image");
         }
-        let sf = self.get_subframe_region();
-        let x_frac = (sf[0] / 5121.0 * 4.0).round() as usize;
-        let y_frac = (sf[1] / 3841.0 * 4.0).round() as usize;
-        SUBFRAME_IDS_SCALE_FACTOR_1[y_frac][x_frac]
+        let sf = match self.get_subframe_region() {
+            None => return Err(anyhow!("No subframe")),
+            Some(sf) => sf,
+        };
+        let x_frac = (sf.start_sample as f64 / 5121.0 * 4.0).round() as usize;
+        let y_frac = (sf.start_line as f64 / 3841.0 * 4.0).round() as usize;
+        Ok(SUBFRAME_IDS_SCALE_FACTOR_1[y_frac][x_frac])
     }
 
     /// Determines standardized tile id for scale factor 2 via coordinates
     /// in metadata `subframe_region` field
-    pub fn get_tile_id_scale_factor_2(&self) -> usize {
+    pub fn get_tile_id_scale_factor_2(&self) -> Result<usize> {
         if self.get_scale_factor() != 2 {
             panic!("Cannot determine scale factor 2 tile id on a scale factor != 2 image");
         }
-        let sf = self.get_subframe_region();
-        let x_frac = (sf[0] / 2560.0).round() as usize;
-        let y_frac = (sf[1] / 1920.0).round() as usize;
-        SUBFRAME_IDS_SCALE_FACTOR_2[y_frac][x_frac]
+        let sf = match self.get_subframe_region() {
+            None => return Err(anyhow!("No subframe")),
+            Some(sf) => sf,
+        };
+        let x_frac = (sf.start_sample as f64 / 2560.0).round() as usize;
+        let y_frac = (sf.start_line as f64 / 1920.0).round() as usize;
+        Ok(SUBFRAME_IDS_SCALE_FACTOR_2[y_frac][x_frac])
     }
 
     /// Indicates whether the image is of a scale factor supported by this
@@ -165,11 +170,11 @@ impl NavcamTile {
     }
 
     // Returns the subframe coordinates from the metadata `subframe_rect` field
-    pub fn get_subframe_region(&self) -> Vec<f64> {
+    pub fn get_subframe_region(&self) -> Option<Subframe> {
         if let Some(md) = self.image.metadata.as_surface() {
-            md.subframe_rect.clone().unwrap_or(vec![0.0])
+            md.subframe_rect.clone()
         } else {
-            vec![0.0]
+            None
         }
     }
 }

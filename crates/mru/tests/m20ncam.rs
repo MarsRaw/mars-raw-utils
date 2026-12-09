@@ -5,6 +5,7 @@ use mru::m20::assemble::{
 use mru::m20::ncamlevels;
 use mru::m20::ncamlevels::BufferGetBorderOverLap;
 use mru::marsimage::MarsImage;
+use mru::metadata::Subframe;
 
 fn load_test_image_navright_sf_2() -> Result<MarsImage> {
     let raw = MarsImage::open(
@@ -119,10 +120,15 @@ fn test_tile_id_determination_scale_factor_2() {
     let tile = NavcamTile::new_with_image(&raw);
     assert_eq!(
         tile.get_subframe_region(),
-        vec![2545.0, 1.0, 2576.0, 1936.0]
+        Some(Subframe {
+            start_sample: 2545,
+            start_line: 1,
+            width: 2576,
+            height: 1936
+        })
     );
-    assert_eq!(tile.get_tile_id(), 4);
-    assert_eq!(tile.get_tile_id_scale_factor_2(), 4);
+    assert_eq!(tile.get_tile_id().unwrap(), 4);
+    assert_eq!(tile.get_tile_id_scale_factor_2().unwrap(), 4);
     assert_eq!(tile.get_scale_factor(), 2);
 }
 
@@ -130,9 +136,17 @@ fn test_tile_id_determination_scale_factor_2() {
 fn test_tile_id_determination_scale_factor_1() {
     let raw = load_test_image_navright_sf_1().expect("Failed to open test image navright_sf_1");
     let tile = NavcamTile::new_with_image(&raw);
-    assert_eq!(tile.get_subframe_region(), vec![1.0, 1.0, 1288.0, 968.0]);
-    assert_eq!(tile.get_tile_id(), 1);
-    assert_eq!(tile.get_tile_id_scale_factor_1(), 1);
+    assert_eq!(
+        tile.get_subframe_region(),
+        Some(Subframe {
+            start_sample: 1,
+            start_line: 1,
+            width: 1288,
+            height: 968
+        })
+    );
+    assert_eq!(tile.get_tile_id().unwrap(), 1);
+    assert_eq!(tile.get_tile_id_scale_factor_1().unwrap(), 1);
     assert_eq!(tile.get_scale_factor(), 1);
 }
 

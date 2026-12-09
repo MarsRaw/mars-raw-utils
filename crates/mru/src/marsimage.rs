@@ -21,26 +21,19 @@ use crate::{
     metadata::{
         Metadata,
         MissionMetadata::{self, Surface},
-        load_image_metadata,
+        Subframe, load_image_metadata,
     },
     util,
 };
 use image::ImageReader;
 
-pub struct SubframeRegion {
-    pub x: usize,
-    pub y: usize,
-    pub columns: usize,
-    pub rows: usize,
-}
-
-impl SubframeRegion {
-    fn default(img: &MarsImage) -> Self {
+impl Subframe {
+    fn from_mars_image(img: &MarsImage) -> Self {
         Self {
-            x: 0,
-            y: 0,
-            columns: img.image.width,
-            rows: img.image.height,
+            start_sample: 0,
+            start_line: 0,
+            width: img.image.width,
+            height: img.image.height,
         }
     }
 }
@@ -280,15 +273,11 @@ impl MarsImage {
         if let Some(sf) = subframe_opt {
             info!(
                 "Cropping flat with x/y/width/height: {},{} {}x{}",
-                sf[0], sf[1], sf[2], sf[3]
+                sf.start_sample, sf.start_line, sf.width, sf.height
             );
 
-            flat.image.crop(
-                sf[0] as usize - 1,
-                sf[1] as usize - 1,
-                sf[2] as usize,
-                sf[3] as usize,
-            );
+            flat.image
+                .crop(sf.start_sample - 1, sf.start_line - 1, sf.width, sf.height);
         }
 
         // If the flat is still too big we'll
@@ -465,17 +454,12 @@ impl MarsImage {
         });
     }
 
-    pub fn get_subframe_region(&self) -> SubframeRegion {
+    pub fn get_subframe_region(&self) -> Subframe {
         self.metadata
             .as_surface()
             .map(|rover_metadata| match &rover_metadata.subframe_rect {
-                Some(sr) => SubframeRegion {
-                    x: sr[0] as usize,
-                    y: sr[1] as usize,
-                    columns: sr[2] as usize,
-                    rows: sr[3] as usize,
-                },
-                None => SubframeRegion::default(self),
+                Some(sr) => sr.to_owned(),
+                None => Subframe::from_mars_image(self),
             })
             .unwrap()
     }

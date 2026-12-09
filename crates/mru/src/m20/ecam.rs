@@ -6,7 +6,10 @@ use crate::{
     enums::{self, Instrument},
     marsimage::MarsImage,
     memcache::load_image,
-    metadata::MissionMetadata::{self, Surface},
+    metadata::{
+        MissionMetadata::{self, Surface},
+        Subframe,
+    },
     register_calibrator, util,
 };
 use anyhow::{Error, Result, anyhow};
@@ -144,10 +147,10 @@ impl Calibration for M20EECam {
 
         if let Some(rect) = &subframe_rect {
             flat.crop(
-                (rect[0] as usize - 1) / scale_factor as usize,
-                (rect[1] as usize - 1) / scale_factor as usize,
-                (rect[2] as usize) / scale_factor as usize,
-                (rect[3] as usize) / scale_factor as usize,
+                (rect.start_sample - 1) / scale_factor as usize,
+                (rect.start_line - 1) / scale_factor as usize,
+                rect.width / scale_factor as usize,
+                rect.height / scale_factor as usize,
             );
 
             info!("Flat cropped to {}x{}", flat.width, flat.height);
@@ -203,10 +206,10 @@ impl Calibration for M20EECam {
 
                 if let Some(rect) = &subframe_rect {
                     mask.crop(
-                        (rect[0] as usize - 1) / scale_factor as usize,
-                        (rect[1] as usize - 1) / scale_factor as usize,
-                        (rect[2] as usize) / scale_factor as usize,
-                        (rect[3] as usize) / scale_factor as usize,
+                        (rect.start_sample - 1) / scale_factor as usize,
+                        (rect.start_line - 1) / scale_factor as usize,
+                        rect.width / scale_factor as usize,
+                        rect.height / scale_factor as usize,
                     );
 
                     info!("Mask cropped to {}x{}", mask.width, mask.height);
@@ -228,10 +231,14 @@ impl Calibration for M20EECam {
             if scale_factor == 1
                 && let Some(rect) = &subframe_rect
             {
-                //rect[0] += 1.0;
-                let new_rect = vec![rect[0] + 2.0, rect[1] + 2.0, rect[2] - 2.0, rect[3] - 2.0];
+                let new_subframe = Subframe {
+                    start_sample: rect.start_sample + 2,
+                    start_line: rect.start_line + 2,
+                    width: rect.width - 2,
+                    height: rect.height - 2,
+                };
                 match &mut raw.metadata.mission {
-                    MissionMetadata::Surface(md) => md.subframe_rect = Some(new_rect),
+                    MissionMetadata::Surface(md) => md.subframe_rect = Some(new_subframe),
                     _ => {
                         return Err(anyhow!(
                             "Received nonsurface metadata when surface (rover) metadata was expected"

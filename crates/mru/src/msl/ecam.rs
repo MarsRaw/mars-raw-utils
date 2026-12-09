@@ -111,10 +111,10 @@ impl Calibration for MslEcam {
                 && let Some(rect) = &md.subframe_rect
             {
                 flat.crop(
-                    rect[0] as usize - 1,
-                    rect[1] as usize - 1,
-                    rect[2] as usize,
-                    rect[3] as usize,
+                    rect.start_sample - 1,
+                    rect.start_line - 1,
+                    rect.width,
+                    rect.height,
                 );
             }
 
