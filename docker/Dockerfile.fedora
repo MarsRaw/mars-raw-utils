@@ -3,6 +3,9 @@ FROM fedora:44
 ARG MRU_VERSION=0.10.0
 ENV MRU_VERSION=${MRU_VERSION}
 
+ARG ARCH=amd64
+ENV ARCH=${ARCH}
+
 RUN dnf group install -y development-tools
 RUN dnf install -y rpm-build strace ImageMagick perl perl-FindBin openssl-devel pkg-config libudev-devel
 
@@ -17,11 +20,12 @@ WORKDIR /build
 COPY . .
 RUN cargo build --release
 RUN strip -s target/release/mru
-RUN cargo generate-rpm --package crates/mru-cli
+RUN cargo generate-rpm --package crates/mru-cli --output target/generate-rpm/mru-${MRU_VERSION}-1.${ARCH}.rpm
 RUN ls -l target/generate-rpm/
 
+
 # RPM installation validation
-RUN rpm -ivh target/generate-rpm/mru-${MRU_VERSION}-1.x86_64.rpm
+RUN rpm -ivh target/generate-rpm/mru-${MRU_VERSION}-1.${ARCH}.rpm
 
 RUN mru -v update-cal-data
 
