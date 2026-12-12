@@ -27,7 +27,11 @@ docker rm -f ${CONTAINER_ID}  || true
 docker rmi -f ${DOCKER_IMAGE_NAME} || true
 
 # Sign the package and produce a public key
-if [ command -v rpmsign >/dev/null 2>&1 && command -v gpg  >/dev/null 2>&1 && -f "dist/release/mru-${MRU_VERSION}-1.${ARCH}.rpm" ]; then 
+
+GPG=`command -v gpg 2>/dev/null`
+RPMSIGN=`command -v rpmsign 2>/dev/null`
+
+if [ "x$GPG" != "x" -a "x$RPMSIGN" != "x" -a -f "dist/release/mru-${MRU_VERSION}-1.${ARCH}.rpm" ]; then 
     echo Applying GPG key to RPM package...
     rpmsign --addsign dist/release/mru-${MRU_VERSION}-1.${ARCH}.rpm
     

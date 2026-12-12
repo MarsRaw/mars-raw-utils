@@ -21,7 +21,9 @@ docker cp ${CONTAINER_ID}:/mars/target/debian/mru_${MRU_VERSION}-1_${ARCH}.deb d
 docker rm -f ${CONTAINER_ID}  || true
 docker rmi -f ${DOCKER_IMAGE_NAME} || true
 
-if [ command -v gpg  >/dev/null 2>&1 && -f "dist/release/mru_${MRU_VERSION}-1_${ARCH}.deb" && ! -f "dist/release/mru_${MRU_VERSION}-1_${ARCH}.deb.asc" ]; then
+GPG=`command -v gpg 2>/dev/null`
+
+if [ "x$GPG" != "x" -a -f "dist/release/mru_${MRU_VERSION}-1_${ARCH}.deb" -a ! -f "dist/release/mru_${MRU_VERSION}-1_${ARCH}.deb.asc" ]; then
 
     gpg --armor --detach-sign -u "Kevin M. Gill <kmsmgill@gmail.com>" dist/release/mru_${MRU_VERSION}-1_${ARCH}.deb
 
