@@ -118,3 +118,193 @@ fn test_psyche_b_fetch() {
     // -N was set to 2 images. 2 images + 2 metadata json files = 4 expected files
     assert_eq!(std::fs::read_dir(tmp.path()).unwrap().count(), 4);
 }
+
+#[test]
+fn test_m20_mastcam_fetch() {
+    let tmp = assert_fs::TempDir::new().unwrap();
+    Command::cargo_bin("mru")
+        .unwrap() // your binary name
+        .args(["m20-fetch", "-c", "MASTCAM", "-s", "2024", "-N", "2", "-o"])
+        .arg(tmp.path())
+        .assert()
+        .success()
+        .stderr(predicate::str::contains("error").not());
+
+    // -N was set to 2 images. 2 images + 2 metadata json files = 4 expected files
+    assert_eq!(std::fs::read_dir(tmp.path()).unwrap().count(), 4);
+}
+
+#[test]
+fn test_m20_navcam_fetch() {
+    let tmp = assert_fs::TempDir::new().unwrap();
+    Command::cargo_bin("mru")
+        .unwrap() // your binary name
+        .args([
+            "m20-fetch",
+            "-c",
+            "NAVCAM_LEFT",
+            "NAVCAM_RIGHT",
+            "-s",
+            "2022",
+            "-N",
+            "2",
+            "-o",
+        ])
+        .arg(tmp.path())
+        .assert()
+        .success()
+        .stderr(predicate::str::contains("error").not());
+
+    // -N was set to 2 images. 2 images + 2 metadata json files = 4 expected files
+    assert_eq!(std::fs::read_dir(tmp.path()).unwrap().count(), 4);
+}
+
+#[test]
+fn test_m20_supercam_fetch() {
+    let tmp = assert_fs::TempDir::new().unwrap();
+    Command::cargo_bin("mru")
+        .unwrap() // your binary name
+        .args(["m20-fetch", "-c", "SUPERCAM", "-s", "2066", "-N", "2", "-o"])
+        .arg(tmp.path())
+        .assert()
+        .success()
+        .stderr(predicate::str::contains("error").not());
+
+    // -N was set to 2 images. 2 images + 2 metadata json files = 4 expected files
+    assert_eq!(std::fs::read_dir(tmp.path()).unwrap().count(), 4);
+}
+
+#[test]
+fn test_m20_watson_fetch() {
+    let tmp = assert_fs::TempDir::new().unwrap();
+    Command::cargo_bin("mru")
+        .unwrap() // your binary name
+        .args(["m20-fetch", "-c", "WATSON", "-s", "2066", "-N", "2", "-o"])
+        .arg(tmp.path())
+        .assert()
+        .success()
+        .stderr(predicate::str::contains("error").not());
+
+    // -N was set to 2 images. 2 images + 2 metadata json files = 4 expected files
+    assert_eq!(std::fs::read_dir(tmp.path()).unwrap().count(), 4);
+}
+
+#[test]
+fn test_m20_pixl_fetch() {
+    let tmp = assert_fs::TempDir::new().unwrap();
+    Command::cargo_bin("mru")
+        .unwrap() // your binary name
+        .args(["m20-fetch", "-c", "PIXL", "-s", "2066", "-N", "2", "-o"])
+        .arg(tmp.path())
+        .assert()
+        .success()
+        .stderr(predicate::str::contains("error").not());
+
+    // -N was set to 2 images. 2 images + 2 metadata json files = 4 expected files
+    assert_eq!(std::fs::read_dir(tmp.path()).unwrap().count(), 4);
+}
+
+#[test]
+fn test_m20_sherloc_fetch() {
+    let tmp = assert_fs::TempDir::new().unwrap();
+    Command::cargo_bin("mru")
+        .unwrap() // your binary name
+        .args(["m20-fetch", "-c", "SHERLOC", "-s", "2066", "-N", "2", "-o"])
+        .arg(tmp.path())
+        .assert()
+        .success()
+        .stderr(predicate::str::contains("error").not());
+
+    // -N was set to 2 images. 2 images + 2 metadata json files = 4 expected files
+    assert_eq!(std::fs::read_dir(tmp.path()).unwrap().count(), 4);
+}
+
+#[test]
+fn test_m20_skycam_fetch() {
+    let tmp = assert_fs::TempDir::new().unwrap();
+    Command::cargo_bin("mru")
+        .unwrap() // your binary name
+        .args(["m20-fetch", "-c", "SKYCAM", "-s", "2032", "-N", "2", "-o"])
+        .arg(tmp.path())
+        .assert()
+        .success()
+        .stderr(predicate::str::contains("error").not());
+
+    // -N was set to 2 images. 2 images + 2 metadata json files = 4 expected files
+    assert_eq!(std::fs::read_dir(tmp.path()).unwrap().count(), 2);
+}
+
+#[test]
+fn test_m20_heli_rte_fetch() {
+    let tmp = assert_fs::TempDir::new().unwrap();
+    Command::cargo_bin("mru")
+        .unwrap() // your binary name
+        .args(["m20-fetch", "-c", "HELI_RTE", "-s", "1069", "-N", "2", "-o"])
+        .arg(tmp.path())
+        .assert()
+        .success()
+        .stderr(predicate::str::contains("error").not());
+
+    // -N was set to 2 images. 2 images + 2 metadata json files = 4 expected files
+    assert_eq!(std::fs::read_dir(tmp.path()).unwrap().count(), 4);
+}
+
+#[test]
+fn test_m20_heli_nav_fetch() {
+    let tmp = assert_fs::TempDir::new().unwrap();
+    Command::cargo_bin("mru")
+        .unwrap() // your binary name
+        .args(["m20-fetch", "-c", "HELI_NAV", "-s", "1069", "-N", "2", "-o"])
+        .arg(tmp.path())
+        .assert()
+        .success()
+        .stderr(predicate::str::contains("error").not());
+
+    // -N was set to 2 images. 2 images + 2 metadata json files = 4 expected files
+    assert_eq!(std::fs::read_dir(tmp.path()).unwrap().count(), 4);
+}
+
+#[test]
+fn test_m20_cachecam_fetch() {
+    let tmp = assert_fs::TempDir::new().unwrap();
+    Command::cargo_bin("mru")
+        .unwrap() // your binary name
+        .args(["m20-fetch", "-c", "CACHECAM", "-s", "2018", "-N", "2", "-o"])
+        .arg(tmp.path())
+        .assert()
+        .success()
+        .stderr(predicate::str::contains("error").not());
+
+    // -N was set to 2 images. 2 images + 2 metadata json files = 4 expected files
+    assert_eq!(std::fs::read_dir(tmp.path()).unwrap().count(), 4);
+}
+
+#[test]
+fn test_nsyt_icc_fetch() {
+    let tmp = assert_fs::TempDir::new().unwrap();
+    Command::cargo_bin("mru")
+        .unwrap() // your binary name
+        .args(["nsyt-fetch", "-c", "ICC", "-s", "1", "-N", "2", "-o"])
+        .arg(tmp.path())
+        .assert()
+        .success()
+        .stderr(predicate::str::contains("error").not());
+
+    // -N was set to 2 images. 2 images + 2 metadata json files = 4 expected files
+    assert_eq!(std::fs::read_dir(tmp.path()).unwrap().count(), 2);
+}
+
+#[test]
+fn test_nsyt_idc_fetch() {
+    let tmp = assert_fs::TempDir::new().unwrap();
+    Command::cargo_bin("mru")
+        .unwrap() // your binary name
+        .args(["nsyt-fetch", "-c", "IDC", "-s", "1", "-N", "2", "-o"])
+        .arg(tmp.path())
+        .assert()
+        .success()
+        .stderr(predicate::str::contains("error").not());
+
+    // -N was set to 2 images. 2 images + 2 metadata json files = 4 expected files
+    assert_eq!(std::fs::read_dir(tmp.path()).unwrap().count(), 4);
+}

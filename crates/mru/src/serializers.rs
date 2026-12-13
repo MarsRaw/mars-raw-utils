@@ -741,7 +741,7 @@ pub mod as_utc_datetime {
 
     lazy_static! {
         static ref m20_date_format: Regex =
-            Regex::new(r"^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})\.(\d{3})$").unwrap();
+            Regex::new(r"^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})\.(\d{3,6})$").unwrap();
     }
 
     pub fn serialize<S>(dt: &DateTime<Utc>, serializer: S) -> Result<S::Ok, S::Error>
