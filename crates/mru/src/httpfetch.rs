@@ -39,6 +39,7 @@ fn create_client() -> Client {
 
     Client::builder()
         .timeout(Duration::from_secs(timeout))
+        .user_agent(concat!("mars_raw_utils/", env!("CARGO_PKG_VERSION")))
         .build()
         .expect("Failed to create reqwest client")
 }
@@ -46,19 +47,6 @@ fn create_client() -> Client {
 lazy_static! {
     static ref HTTP_CLIENT: LazyLock<Client> = LazyLock::new(create_client);
 }
-
-// static CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
-
-// fn client() -> Client {
-//     // #[cfg(test)]
-//     // {
-//     //     create_client()
-//     // }
-//     // #[cfg(not(test))]
-//     // {
-//     HTTP_CLIENT.clone()
-//     // }
-// }
 
 pub struct HttpFetcher {
     //uri: String, // Use reqwest::Url.
@@ -134,7 +122,12 @@ impl HttpFetcher {
     ) -> Result<SimpleHttpResponse> {
         info!("Request URI: {}", self.uri);
 
-        let res = match HTTP_CLIENT.get(self.uri.as_str()).send().await {
+        let res = match HTTP_CLIENT
+            .get(self.uri.as_str())
+            .send()
+            .await?
+            .error_for_status()
+        {
             Ok(res) => res,
             Err(why) => return Err(anyhow!("HTTP remote error (monitored): {:?}", why)),
         };
