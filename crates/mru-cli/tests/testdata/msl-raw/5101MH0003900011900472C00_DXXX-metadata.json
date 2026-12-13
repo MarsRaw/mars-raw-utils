@@ -1,0 +1,88 @@
+{
+  "flight_mission": "MSL",
+  "processing": {
+    "decompand": false,
+    "debayer": false,
+    "flatfield": false,
+    "radiometric": false,
+    "inpaint": false,
+    "cropped": false,
+    "linearized": false,
+    "history": []
+  },
+  "image": {
+    "link": "/raw_images/1662891",
+    "credit": "NASA/JPL-Caltech/MSSS",
+    "imageid": "5101MH0003900011900472C00_DXXX",
+    "caption": "",
+    "date_taken_utc": "2026-12-12T07:55:14+00:00",
+    "date_received": "2026-12-12T20:30:10+00:00",
+    "remote_image_url": "https://mars.nasa.gov/msl-raw-images/msss/05101/mhli/5101MH0003900011900472C00_DXXX.jpg",
+    "created_at": "2026-12-12T20:42:08.699+00:00",
+    "updated_at": "2026-12-13T03:12:08.929+00:00",
+    "derived_filename": "5101MH0003900011900472C00_DXXX.jpg"
+  },
+  "mission": {
+    "Surface": {
+      "sol": 5101,
+      "date_taken_mars": null,
+      "subframe_rect": null,
+      "scale_factor": 1,
+      "instrument": "MAHLI",
+      "filter_name": null,
+      "camera_vector": null,
+      "mast_az": null,
+      "mast_el": null,
+      "sclk": null,
+      "thumbnail": false,
+      "sample_type": "",
+      "dimension": null,
+      "camera_position": null,
+      "xyz": null,
+      "camera_model_type": null,
+      "site": null,
+      "drive": null,
+      "camera_model_component_list": {
+        "c": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "a": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "h": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "v": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "o": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "r": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "e": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "pupil_type": "Perspective",
+        "linearity": 1.0
+      },
+      "attitude": null
+    }
+  },
+  "mosaic": null
+}

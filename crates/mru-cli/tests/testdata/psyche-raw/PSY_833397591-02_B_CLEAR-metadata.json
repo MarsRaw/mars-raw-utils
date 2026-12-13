@@ -1,0 +1,44 @@
+{
+  "flight_mission": "Psyche",
+  "processing": {
+    "decompand": false,
+    "debayer": false,
+    "flatfield": false,
+    "radiometric": false,
+    "inpaint": false,
+    "cropped": false,
+    "linearized": false,
+    "history": []
+  },
+  "image": {
+    "link": "/images/psyche/images/0404_0833397978-0014992-1.png",
+    "credit": "NASA/JPL-Caltech/ASU",
+    "imageid": "0404_0833397978-0014992-1",
+    "caption": "",
+    "date_taken_utc": "2026-06-08T18:13:04.316+00:00",
+    "date_received": "2026-05-30T07:18:35.940+00:00",
+    "remote_image_url": "/images/psyche/images/0404_0833397978-0014992-1.png",
+    "created_at": "2026-06-08T18:35:26.235+00:00",
+    "updated_at": "2026-06-08T18:35:26.235+00:00",
+    "derived_filename": "PSY_833397591-02_B_CLEAR.png"
+  },
+  "mission": {
+    "Flight": {
+      "id": 8127,
+      "width": 1648,
+      "height": 1200,
+      "instrument": "B",
+      "camera_name": "Multispectral Imager Camera B",
+      "camera_title": "Imager B",
+      "filter": 1,
+      "filter_name": "Clear",
+      "filter_wavelength": "515",
+      "target": null,
+      "distance": null,
+      "orbit_number": null,
+      "spacecraft_clock": 833397591.015625,
+      "subframe_rect": null
+    }
+  },
+  "mosaic": null
+}
