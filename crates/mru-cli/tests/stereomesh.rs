@@ -68,6 +68,13 @@ fn test_mesh_msl_nav() {
     )
     .expect("Failed to delete");
 
+    fs::remove_file("tests/testdata/msl-raw/NRB_850247516EDR_F1270990NCAM00385M_-rjcal.tif")
+        .expect("Failed to delete");
+    fs::remove_file(
+        "tests/testdata/msl-raw/NRB_850247516EDR_F1270990NCAM00385M_-rjcal-metadata.json",
+    )
+    .expect("Failed to delete");
+
     fs::remove_file("tests/testdata/msl-raw/NLB_850247516EDR_F1270990NCAM00385M_-rjcal.obj")
         .expect("Failed to delete");
     fs::remove_file("tests/testdata/msl-raw/NLB_850247516EDR_F1270990NCAM00385M_-rjcal.obj.mtl")

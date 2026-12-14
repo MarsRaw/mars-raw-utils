@@ -308,3 +308,58 @@ fn test_nsyt_idc_fetch() {
     // -N was set to 2 images. 2 images + 2 metadata json files = 4 expected files
     assert_eq!(std::fs::read_dir(tmp.path()).unwrap().count(), 4);
 }
+
+#[test]
+fn test_msl_latest() {
+    Command::cargo_bin("mru")
+        .unwrap() // your binary name
+        .args(["msl-latest"])
+        .assert()
+        .success()
+        .stderr(predicate::str::contains("error").not())
+        .stdout(predicate::str::contains("Total: "));
+}
+
+#[test]
+fn test_m20_latest() {
+    Command::cargo_bin("mru")
+        .unwrap() // your binary name
+        .args(["m20-latest"])
+        .assert()
+        .success()
+        .stderr(predicate::str::contains("error").not())
+        .stdout(predicate::str::contains("Total: "));
+}
+
+#[test]
+fn test_nsyt_latest() {
+    Command::cargo_bin("mru")
+        .unwrap() // your binary name
+        .args(["nsyt-latest"])
+        .assert()
+        .success()
+        .stderr(predicate::str::contains("error").not())
+        .stdout(predicate::str::contains("Total: "));
+}
+
+#[test]
+fn test_msl_runon() {
+    Command::cargo_bin("mru")
+        .unwrap() // your binary name
+        .args(["msl-run-on", "-s", "5094"])
+        .assert()
+        .success()
+        .stderr(predicate::str::contains("error").not())
+        .stdout(predicate::str::contains("FHAZ00337"));
+}
+
+#[test]
+fn test_m20_runon() {
+    Command::cargo_bin("mru")
+        .unwrap() // your binary name
+        .args(["m20-run-on", "-s", "2022"])
+        .assert()
+        .success()
+        .stderr(predicate::str::contains("error").not())
+        .stdout(predicate::str::contains("ZCAM03022"));
+}
