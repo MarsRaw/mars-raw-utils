@@ -1,0 +1,29 @@
+FROM rust:latest
+
+ARG MRU_VERSION=0.10.0
+ENV MRU_VERSION=${MRU_VERSION}
+
+ARG ARCH=aarch64
+ENV ARCH=${ARCH}
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    gcc-aarch64-linux-gnu g++-aarch64-linux-gnu \
+    libc6-dev-arm64-cross binutils-aarch64-linux-gnu
+
+RUN rustup target add aarch64-unknown-linux-gnu 
+
+WORKDIR /mars
+
+RUN cargo install cargo-deb
+RUN cargo install cargo-generate-rpm --locked
+
+COPY . .
+
+RUN cargo deb --package mru-cli --output ./target/debian/mru_${MRU_VERSION}-1_${ARCH}.deb --no-strip --target aarch64-unknown-linux-gnu
+RUN cargo generate-rpm --package crates/mru-cli --output ./target/generate-rpm/mru-${MRU_VERSION}-1.${ARCH}.rpm  --target aarch64-unknown-linux-gnu
+
+RUN ls -l target/generate-rpm/
+RUN ls -l target/debian/
+
+
+
