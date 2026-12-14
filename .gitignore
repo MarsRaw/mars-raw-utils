@@ -8,4 +8,4 @@ tests/testdata/caltesting
 crates/mru/tests/testdata/caltesting
 .idea
 rustfmt.toml
-dist
+dist/release

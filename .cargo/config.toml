@@ -3,10 +3,13 @@ LOG_DATETIME_FORMAT_VAR_NAME = "MARS_LOG_DATETIME_FORMAT"
 LOG_LEVEL_VAR_NAME = "MARS_LOG_AT_LEVEL"
 
 [target.x86_64-apple-darwin]
-rustflags = ["-C", "link-arg=-Wl,-rpath,/Applications/Xcode.app/Contents/Frameworks"]
+rustflags = [
+    "-C",
+    "link-arg=-Wl,-rpath,/Applications/Xcode.app/Contents/Frameworks",
+]
 
-[target.x86_64-unknown-linux-gnu]
-rustflags = ["-C", "target-cpu=native"]
+# [target.x86_64-unknown-linux-gnu]
+# rustflags = ["-C", "target-cpu=native"]
 
 [target.aarch64-unknown-linux-gnu]
 linker = "aarch64-linux-gnu-gcc"
