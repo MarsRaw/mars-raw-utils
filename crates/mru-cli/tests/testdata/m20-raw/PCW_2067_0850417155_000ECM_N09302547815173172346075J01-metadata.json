@@ -1,0 +1,101 @@
+{
+  "flight_mission": "Mars2020",
+  "processing": {
+    "decompand": false,
+    "debayer": false,
+    "flatfield": false,
+    "radiometric": false,
+    "inpaint": false,
+    "cropped": false,
+    "linearized": false,
+    "history": []
+  },
+  "image": {
+    "link": "https://mars.nasa.gov/mars2020/multimedia/raw-images/PCW_2067_0850417155_000ECM_N09302547815173172346075J",
+    "credit": "NASA/JPL-Caltech",
+    "imageid": "PCW_2067_0850417155_000ECM_N09302547815173172346075J",
+    "caption": "",
+    "date_taken_utc": "2026-12-13T07:25:00.737+00:00",
+    "date_received": "2026-12-13T16:03:58+00:00",
+    "remote_image_url": "https://mars.nasa.gov/mars2020-raw-images/pub/ods/surface/sol/02067/ids/edr/browse/pixl/PCW_2067_0850417155_000ECM_N09302547815173172346075J01.png",
+    "created_at": "",
+    "updated_at": "",
+    "derived_filename": "PCW_2067_0850417155_000ECM_N09302547815173172346075J01.png"
+  },
+  "mission": {
+    "Surface": {
+      "sol": 2067,
+      "date_taken_mars": "Sol-02067M07:01:59.515",
+      "subframe_rect": null,
+      "scale_factor": 1,
+      "instrument": "PIXL_MCC",
+      "filter_name": null,
+      "camera_vector": null,
+      "mast_az": null,
+      "mast_el": null,
+      "sclk": null,
+      "thumbnail": false,
+      "sample_type": "",
+      "dimension": null,
+      "camera_position": {
+        "x": -0.0945316,
+        "y": 0.0722585,
+        "z": 0.0257396
+      },
+      "xyz": {
+        "x": -2.69882,
+        "y": -26.3942,
+        "z": 2.24493
+      },
+      "camera_model_type": "CAHVOR",
+      "site": 93,
+      "drive": 254,
+      "camera_model_component_list": {
+        "c": {
+          "x": -0.0945316,
+          "y": 0.0722585,
+          "z": 0.0257396
+        },
+        "a": {
+          "x": 0.0162162,
+          "y": 0.369378,
+          "z": 0.929138
+        },
+        "h": {
+          "x": -1100.02,
+          "y": 125.756,
+          "z": 352.581
+        },
+        "v": {
+          "x": 18.3453,
+          "y": -981.257,
+          "z": 638.154
+        },
+        "o": {
+          "x": 0.0154416,
+          "y": 0.308257,
+          "z": 0.951178
+        },
+        "r": {
+          "x": 0.0041402,
+          "y": 0.141836,
+          "z": 0.694469
+        },
+        "e": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "pupil_type": "Perspective",
+        "linearity": 1.0
+      },
+      "attitude": {
+        "q0": 0.994564,
+        "q1": -0.0327322,
+        "q2": 0.0567382,
+        "q3": -0.0809467
+      }
+    }
+  },
+  "mosaic": null
+}

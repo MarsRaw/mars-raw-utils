@@ -1,0 +1,92 @@
+{
+  "flight_mission": "Mars2020",
+  "processing": {
+    "decompand": false,
+    "debayer": false,
+    "flatfield": false,
+    "radiometric": false,
+    "inpaint": false,
+    "cropped": false,
+    "linearized": false,
+    "history": []
+  },
+  "image": {
+    "link": "https://mars.nasa.gov/mars2020/multimedia/raw-images/HNM_1069_0761832305_510ECM_N0720001HELI00476_0000LUJ",
+    "credit": "NASA/JPL-Caltech",
+    "imageid": "HNM_1069_0761832305_510ECM_N0720001HELI00476_0000LUJ",
+    "caption": "",
+    "date_taken_utc": "2024-02-22T00:19:16.997529+00:00",
+    "date_received": "2024-02-23T21:31:50+00:00",
+    "remote_image_url": "https://mars.nasa.gov/mars2020-raw-images/pub/ods/surface/sol/01069/ids/edr/browse/heli/HNM_1069_0761832305_510ECM_N0720001HELI00476_0000LUJ01.png",
+    "created_at": "",
+    "updated_at": "",
+    "derived_filename": "HNM_1069_0761832305_510ECM_N0720001HELI00476_0000LUJ01.png"
+  },
+  "mission": {
+    "Surface": {
+      "sol": 1069,
+      "date_taken_mars": "Sol-01069M10:18:54.48236",
+      "subframe_rect": null,
+      "scale_factor": 1,
+      "instrument": "HELI_NAV",
+      "filter_name": null,
+      "camera_vector": null,
+      "mast_az": null,
+      "mast_el": null,
+      "sclk": 761832315.510391,
+      "thumbnail": false,
+      "sample_type": "",
+      "dimension": null,
+      "camera_position": {
+        "x": 0.0,
+        "y": 0.0619,
+        "z": 0.1374
+      },
+      "xyz": null,
+      "camera_model_type": "CAHVORE",
+      "site": 0,
+      "drive": null,
+      "camera_model_component_list": {
+        "c": {
+          "x": 0.0,
+          "y": 0.0619,
+          "z": 0.1374
+        },
+        "a": {
+          "x": 0.00256683,
+          "y": -0.0580188,
+          "z": 0.998312
+        },
+        "h": {
+          "x": -0.0176873,
+          "y": -293.879,
+          "z": 310.679
+        },
+        "v": {
+          "x": 276.142,
+          "y": -15.3003,
+          "z": 248.479
+        },
+        "o": {
+          "x": 0.00583129,
+          "y": -0.0520831,
+          "z": 0.998626
+        },
+        "r": {
+          "x": 0.0,
+          "y": 0.001066,
+          "z": -0.000398
+        },
+        "e": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "pupil_type": "General",
+        "linearity": 0.0
+      },
+      "attitude": null
+    }
+  },
+  "mosaic": null
+}
