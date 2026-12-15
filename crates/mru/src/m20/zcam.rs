@@ -2,7 +2,7 @@ use crate::metadata::{MissionMetadata, Subframe};
 use crate::register_calibrator;
 use crate::{
     calibfile,
-    calibrate::{Calibration, CompleteContext, cal_fail, cal_ok, cal_warn},
+    calibrate::{Calibration, CompleteContext, cal_ok, cal_warn},
     calprofile::CalProfile,
     decompanding, enums,
     enums::Instrument,
@@ -66,22 +66,13 @@ impl Calibration for M20MastcamZ {
 
     fn process_file(
         &self,
-        input_file: &str,
+        raw_input: &MarsImage,
         cal_context: &CalProfile,
-        only_new: bool,
     ) -> Result<CompleteContext> {
-        let out_file = util::append_file_name(
-            input_file,
-            format!("-{}", cal_context.filename_suffix).as_str(),
-        );
-        if path::file_exists(&out_file) && only_new {
-            warn!("Output file exists, skipping. ({})", out_file);
-            return cal_warn(cal_context, &out_file);
-        }
-
         let mut warn = false;
 
-        let mut raw = MarsImage::open(input_file)?;
+        let mut raw = raw_input.to_owned();
+
         let instrument = match raw.metadata.instrument() {
             Ok(instrument) => instrument,
             Err(why) => {
@@ -113,7 +104,7 @@ impl Calibration for M20MastcamZ {
         // Looks like 'ECM' in the name seems to indicate that it still have the bayer pattern
         // Update: Not always. Added a check to determine whether or not is is grayscale.
         // It's not perfect so please validate results. Gonna keep the 'ECM' check for now.
-        if input_file.contains("ECM") && raw.image.is_grayscale() {
+        if raw.file_path.clone().unwrap_or_default().contains("ECM") && raw.image.is_grayscale() {
             info!("Image appears to be grayscale, applying debayering...");
             raw.debayer_with_method(cal_context.debayer_method);
         }
@@ -136,17 +127,18 @@ impl Calibration for M20MastcamZ {
         };
 
         // I'm not wild about this
-        let focal_length: Result<f32> = match focal_length_from_file_name(input_file) {
-            Ok(fl) => Ok(fl),
-            Err(_) => {
-                if let Ok(fl) = focal_length_from_cahvor(&camera_model_component_list) {
-                    Ok(fl)
-                } else {
-                    //print_fail(&format!("{} ({})", path::basename(input_file), &cal_context.filename_suffix.to_str()));
-                    panic!("Unable to determine zcam focal length")
+        let focal_length: Result<f32> =
+            match focal_length_from_file_name(&raw.file_path.clone().unwrap_or_default()) {
+                Ok(fl) => Ok(fl),
+                Err(_) => {
+                    if let Ok(fl) = focal_length_from_cahvor(&camera_model_component_list) {
+                        Ok(fl)
+                    } else {
+                        //print_fail(&format!("{} ({})", path::basename(input_file), &cal_context.filename_suffix.to_str()));
+                        panic!("Unable to determine zcam focal length")
+                    }
                 }
-            }
-        };
+            };
 
         info!("Determining if we can flat field the image...");
         if let Ok(fl) = focal_length {
@@ -259,17 +251,11 @@ impl Calibration for M20MastcamZ {
             raw.image.normalize_to_16bit_with_max(data_max);
         }
 
-        info!("Writing to {}", out_file);
         raw.update_history();
-        match raw.save(&out_file) {
-            Ok(_) => match warn {
-                true => cal_warn(cal_context, &out_file),
-                false => cal_ok(cal_context, &out_file),
-            },
-            Err(why) => {
-                error!("Error saving file: {}", why);
-                cal_fail(cal_context, &out_file)
-            }
+
+        match warn {
+            true => cal_warn(cal_context, Some(raw)),
+            false => cal_ok(cal_context, Some(raw)),
         }
     }
 }

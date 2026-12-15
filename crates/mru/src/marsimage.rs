@@ -127,6 +127,24 @@ impl MarsImage {
         Ok(matches!(reader.format(), Some(image::ImageFormat::Jpeg)))
     }
 
+    pub fn reload_with_dct_coefficient_fix(&mut self) -> Result<()> {
+        let file_path = match &self.file_path {
+            Some(fp) => fp,
+            None => return Err(anyhow!("Cannot reload: not originally loaded from file")),
+        };
+
+        if !Self::is_jpeg(file_path).unwrap_or(false) {
+            return Err(anyhow!("Image not a JPEG"));
+        }
+
+        self.image = match Image::open_bayer_jpeg(file_path, true) {
+            Ok(image) => image,
+            Err(why) => return Err(anyhow!("Failed to open file: {:?}", why)),
+        };
+
+        Ok(())
+    }
+
     pub fn open_dct_coefficient_fix<P: AsRef<Path>>(file_path: P) -> Result<Self> {
         if !path::file_exists(&file_path) {
             return Err(anyhow!("File not found: {:?}", file_path.as_ref()));

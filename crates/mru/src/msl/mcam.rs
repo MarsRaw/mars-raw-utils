@@ -1,12 +1,12 @@
 use crate::{
-    calibrate::{Calibration, CompleteContext, cal_fail, cal_ok, cal_warn},
+    calibrate::{Calibration, CompleteContext, cal_ok},
     calprofile::CalProfile,
     decompanding,
     enums::Instrument,
     flatfield, inpaintmask,
     marsimage::MarsImage,
     metadata::Subframe,
-    register_calibrator, util,
+    register_calibrator,
 };
 
 use sciimg::prelude::*;
@@ -102,20 +102,12 @@ impl Calibration for MslMastcam {
 
     fn process_file(
         &self,
-        input_file: &str,
+        raw_input: &MarsImage,
         cal_context: &CalProfile,
-        only_new: bool,
     ) -> Result<CompleteContext> {
-        let out_file = util::append_file_name(
-            input_file,
-            format!("-{}", cal_context.filename_suffix).as_str(),
-        );
-        if path::file_exists(&out_file) && only_new {
-            info!("Output file exists, skipping. ({})", out_file);
-            return cal_warn(cal_context, &out_file);
-        }
+        let mut raw = raw_input.to_owned();
 
-        let mut raw = MarsImage::open_dct_coefficient_fix(input_file)?;
+        raw.reload_with_dct_coefficient_fix()?;
 
         let instrument = match raw.metadata.instrument() {
             Ok(instrument) => instrument,
@@ -256,7 +248,11 @@ impl Calibration for MslMastcam {
         // Clone the metadata, modify the subframing, and reapply it to the image
         let mut rover_metadata = match raw.metadata.as_surface() {
             Some(md) => md.clone(),
-            None => return cal_fail(cal_context, &out_file),
+            None => {
+                return Err(anyhow!(
+                    "Error: Failed to clone surface metadata on a surface mission image"
+                ));
+            }
         };
         rover_metadata.subframe_rect = Some(subframing.subframe);
 
@@ -265,13 +261,8 @@ impl Calibration for MslMastcam {
 
         info!("Writing to disk...");
         raw.update_history();
-        match raw.save(&out_file) {
-            Ok(_) => cal_ok(cal_context, &out_file),
-            Err(why) => {
-                error!("Error saving file: {}", why);
-                cal_fail(cal_context, &out_file)
-            }
-        }
+
+        cal_ok(cal_context, Some(raw))
     }
 }
 

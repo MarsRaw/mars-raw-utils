@@ -25,7 +25,6 @@ chrono = { workspace = true }
 dirs = { workspace = true }
 wild = { workspace = true }
 colored = { workspace = true }
-backtrace = { workspace = true }
 lazy_static = { workspace = true }
 anyhow = { workspace = true }
 tokio = { workspace = true }

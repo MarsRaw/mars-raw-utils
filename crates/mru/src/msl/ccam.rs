@@ -1,13 +1,13 @@
 use crate::{
     calibfile,
-    calibrate::{Calibration, CompleteContext, cal_fail, cal_ok, cal_warn},
+    calibrate::{Calibration, CompleteContext, cal_ok},
     calprofile::CalProfile,
     enums::{self, Instrument},
     marsimage::MarsImage,
-    register_calibrator, util,
+    register_calibrator,
 };
 
-use sciimg::{imagebuffer, path};
+use sciimg::imagebuffer;
 
 use anyhow::Result;
 
@@ -21,20 +21,10 @@ impl Calibration for MslChemCam {
 
     fn process_file(
         &self,
-        input_file: &str,
+        raw_input: &MarsImage,
         cal_context: &CalProfile,
-        only_new: bool,
     ) -> Result<CompleteContext> {
-        let out_file = util::append_file_name(
-            input_file,
-            format!("-{}", cal_context.filename_suffix).as_str(),
-        );
-        if path::file_exists(&out_file) && only_new {
-            vprintln!("Output file exists, skipping. ({})", out_file);
-            return cal_warn(cal_context, &out_file);
-        }
-
-        let mut raw = MarsImage::open(input_file)?;
+        let mut raw = raw_input.to_owned();
 
         vprintln!("Loading image mask");
         let mask = imagebuffer::ImageBuffer::from_file(
@@ -50,15 +40,17 @@ impl Calibration for MslChemCam {
 
         let data_max = 255.0;
 
-        if input_file.contains("EDR") {
-            vprintln!("Image appears to be in standard contrast");
+        if let Some(file_path) = &raw.file_path {
+            if file_path.contains("EDR") {
+                vprintln!("Image appears to be in standard contrast");
 
-            vprintln!("Flatfielding...");
-            raw.flatfield();
-        } else if input_file.contains("EDR") {
-            vprintln!("Image appears to be in enhanced contrast");
-            // ... Don't do flatfielding, these appear to already been applied.
-            // ... Do something about that
+                vprintln!("Flatfielding...");
+                raw.flatfield();
+            } else if file_path.contains("EDR") {
+                vprintln!("Image appears to be in enhanced contrast");
+                // ... Don't do flatfielding, these appear to already been applied.
+                // ... Do something about that
+            }
         }
 
         vprintln!("Normalizing...");
@@ -67,13 +59,8 @@ impl Calibration for MslChemCam {
         vprintln!("Writing to disk...");
         raw.update_history();
         raw.image.set_using_alpha(true);
-        match raw.save(&out_file) {
-            Ok(_) => cal_ok(cal_context, &out_file),
-            Err(why) => {
-                veprintln!("Error saving file: {}", why);
-                cal_fail(cal_context, &out_file)
-            }
-        }
+
+        cal_ok(cal_context, Some(raw))
     }
 }
 

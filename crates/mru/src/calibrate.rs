@@ -2,49 +2,61 @@
 
 use std::path::Path;
 
-use crate::{calprofile::CalProfile, enums::Instrument, metadata, util};
+use crate::{calprofile::CalProfile, enums::Instrument, marsimage::MarsImage, metadata, util};
 
-use anyhow::{Result, anyhow};
+use anyhow::{Result, anyhow, bail};
+use sciimg::path;
 // use sciimg::path;
 use stump::CompleteStatus;
 
 pub struct CompleteContext {
     pub status: CompleteStatus,
     pub cal_context: CalProfile,
-    pub source_filename: String,
+    pub image_calibrated: Option<MarsImage>,
 }
 
 impl CompleteContext {
-    pub fn new(status: CompleteStatus, cal_context: &CalProfile, source_filename: &str) -> Self {
+    pub fn new(
+        status: CompleteStatus,
+        cal_context: &CalProfile,
+        image_calibrated: Option<MarsImage>,
+    ) -> Self {
         CompleteContext {
             status,
             cal_context: cal_context.clone(),
-            source_filename: source_filename.to_owned(),
+            image_calibrated,
         }
     }
 }
 
-pub fn cal_warn(cal_context: &CalProfile, source_filename: &str) -> Result<CompleteContext> {
+pub fn cal_warn(
+    cal_context: &CalProfile,
+    image_calibrated: Option<MarsImage>,
+) -> Result<CompleteContext> {
     Ok(CompleteContext::new(
         CompleteStatus::WARN,
         cal_context,
-        source_filename,
+        image_calibrated,
     ))
 }
 
-pub fn cal_ok(cal_context: &CalProfile, source_filename: &str) -> Result<CompleteContext> {
+pub fn cal_ok(
+    cal_context: &CalProfile,
+    image_calibrated: Option<MarsImage>,
+) -> Result<CompleteContext> {
     Ok(CompleteContext::new(
         CompleteStatus::OK,
         cal_context,
-        source_filename,
+        image_calibrated,
     ))
 }
 
-pub fn cal_fail(cal_context: &CalProfile, source_filename: &str) -> Result<CompleteContext> {
+// Note: This should *not* be used to suppress error messages (I had been)
+pub fn cal_fail(cal_context: &CalProfile) -> Result<CompleteContext> {
     Ok(CompleteContext::new(
         CompleteStatus::FAIL,
         cal_context,
-        source_filename,
+        None,
     ))
 }
 
@@ -59,20 +71,10 @@ pub fn cal_fail(cal_context: &CalProfile, source_filename: &str) -> Result<Compl
 pub trait Calibration: Send + Sync {
     fn accepts_instrument(&self, instrument: Instrument) -> bool;
 
-    fn process_with_profile(
-        &self,
-        input_file: &str,
-        only_new: bool,
-        profile: &CalProfile,
-    ) -> Result<CompleteContext> {
-        self.process_file(input_file, profile, only_new)
-    }
-
     fn process_file(
         &self,
-        input_file: &str,
+        raw_image: &MarsImage,
         cal_context: &CalProfile,
-        only_new: bool,
     ) -> Result<CompleteContext>;
 }
 
@@ -99,7 +101,7 @@ pub fn get_calibrator_names() -> Vec<String> {
         .collect()
 }
 
-pub fn process_input_file_with_profiles<F: Fn(&str, Result<CompleteContext>)>(
+pub fn process_input_file_with_profiles<F: Fn(&str, CompleteContext)>(
     input_file: &str,
     only_new: bool,
     cal_profiles: &[CalProfile],
@@ -116,13 +118,43 @@ pub fn process_input_file_with_profiles<F: Fn(&str, Result<CompleteContext>)>(
         }
     };
 
+    let raw_image = MarsImage::open(input_file)?;
+
     // Errors produced by the calibrators are handled by the passed-in handler.
-    cal_profiles.iter().for_each(|cal_profile| {
-        on_cal_complete(
+    cal_profiles.iter().try_for_each(|cal_profile| {
+        // Determine output file path
+        let out_file_path = util::append_file_name(
             input_file,
-            calibrator.process_with_profile(input_file, only_new, cal_profile),
-        )
-    });
+            format!("-{}", cal_profile.filename_suffix).as_str(),
+        );
+
+        // If the output file already exists and the user only wants to calibrate new stuff, skip the calibration and report it as a warn.
+        if path::file_exists(&out_file_path) && only_new {
+            on_cal_complete(input_file, cal_warn(cal_profile, None)?)
+        } else {
+            // Run calibration
+            let completed_context = match calibrator.process_file(&raw_image, cal_profile) {
+                Ok(cc) => cc,
+                Err(why) => bail!("Error during image calibration: {:?}", why),
+            };
+
+            // If the returned context includes the calibrated image, save it to disk. If that save fails, return an error.
+            if let Some(image_calibrated) = &completed_context.image_calibrated {
+                match image_calibrated.save(&out_file_path) {
+                    Ok(_) => info!("Calibrated image saved to {}", out_file_path),
+                    Err(why) => {
+                        error!("Error saving file: {}", why);
+                        bail!("Error saving file: {}", why)
+                    }
+                }
+            }
+
+            // Use the callback so the CLI can output it's status notification
+            on_cal_complete(input_file, completed_context);
+        }
+
+        Ok(())
+    })?;
 
     Ok(())
 }

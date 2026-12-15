@@ -1,17 +1,16 @@
 use crate::{
     calibfile,
-    calibrate::{Calibration, CompleteContext, cal_fail, cal_ok, cal_warn},
+    calibrate::{Calibration, CompleteContext, cal_ok},
     calprofile::CalProfile,
     decompanding,
     enums::{self, Instrument},
     flatfield,
     marsimage::MarsImage,
     memcache::load_image,
-    register_calibrator, util,
+    register_calibrator,
 };
 
 use anyhow::Result;
-use sciimg::path;
 
 #[derive(Copy, Clone)]
 pub struct M20SuperCam {}
@@ -23,20 +22,11 @@ impl Calibration for M20SuperCam {
 
     fn process_file(
         &self,
-        input_file: &str,
+        raw_input: &MarsImage,
         cal_context: &CalProfile,
-        only_new: bool,
     ) -> Result<CompleteContext> {
-        let out_file = util::append_file_name(
-            input_file,
-            format!("-{}", cal_context.filename_suffix).as_str(),
-        );
-        if path::file_exists(&out_file) && only_new {
-            vprintln!("Output file exists, skipping. ({})", out_file);
-            return cal_warn(cal_context, &out_file);
-        }
+        let mut raw = raw_input.to_owned();
 
-        let mut raw = MarsImage::open(input_file)?;
         vprintln!("Destretching...");
         raw.destretch_image();
 
@@ -61,7 +51,7 @@ impl Calibration for M20SuperCam {
             255.0
         };
 
-        if input_file.contains("ECM") && raw.image.is_grayscale() {
+        if raw.file_path.clone().unwrap_or_default().contains("ECM") && raw.image.is_grayscale() {
             vprintln!("Image appears to be grayscale, applying debayering...");
             raw.debayer_with_method(cal_context.debayer_method);
         }
@@ -94,13 +84,8 @@ impl Calibration for M20SuperCam {
 
         vprintln!("Writing to disk...");
         raw.update_history();
-        match raw.save(&out_file) {
-            Ok(_) => cal_ok(cal_context, &out_file),
-            Err(why) => {
-                veprintln!("Error saving file: {}", why);
-                cal_fail(cal_context, &out_file)
-            }
-        }
+
+        cal_ok(cal_context, Some(raw))
     }
 }
 

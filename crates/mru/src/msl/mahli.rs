@@ -1,11 +1,11 @@
 use crate::{
-    calibrate::{Calibration, CompleteContext, cal_fail, cal_ok, cal_warn},
+    calibrate::{Calibration, CompleteContext, cal_ok},
     calprofile::CalProfile,
     decompanding,
     enums::{self, Instrument},
     flatfield,
     marsimage::MarsImage,
-    register_calibrator, util,
+    register_calibrator,
 };
 
 use sciimg::prelude::*;
@@ -22,20 +22,10 @@ impl Calibration for MslMahli {
 
     fn process_file(
         &self,
-        input_file: &str,
+        raw_input: &MarsImage,
         cal_context: &CalProfile,
-        only_new: bool,
     ) -> Result<CompleteContext> {
-        let out_file = util::append_file_name(
-            input_file,
-            format!("-{}", cal_context.filename_suffix).as_str(),
-        );
-        if path::file_exists(&out_file) && only_new {
-            vprintln!("Output file exists, skipping. ({})", out_file);
-            return cal_warn(cal_context, &out_file);
-        }
-
-        let mut raw = MarsImage::open(input_file)?;
+        let mut raw = raw_input.to_owned();
 
         if raw.image.width == 1632 && raw.image.height == 1200 {
             vprintln!("Cropping...");
@@ -124,13 +114,8 @@ impl Calibration for MslMahli {
 
         vprintln!("Writing to disk...");
         raw.update_history();
-        match raw.save(&out_file) {
-            Ok(_) => cal_ok(cal_context, &out_file),
-            Err(why) => {
-                veprintln!("Error saving file: {}", why);
-                cal_fail(cal_context, &out_file)
-            }
-        }
+
+        cal_ok(cal_context, Some(raw))
     }
 }
 

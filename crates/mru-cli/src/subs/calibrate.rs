@@ -8,12 +8,10 @@ use mru::constants;
 use sciimg::debayer::DebayerMethod;
 use sciimg::path::{self, PathToStringExt};
 use stump::format_complete;
-use stump::format_fail;
 use stump::print_fail;
 
 use crate::subs::runnable::RunnableSubcommand;
 
-use backtrace::Backtrace;
 use rayon::prelude::*;
 use std::panic;
 use std::process;
@@ -189,37 +187,17 @@ impl RunnableSubcommand for Calibrate {
 
         pb_set_print_and_length!(in_files.len() * profiles.len());
 
-        panic::set_hook(Box::new(|_info| {
-            if stump::is_verbose() {
-                println!("{:?}", Backtrace::new());
-            }
-            print_fail("Internal Error!");
+        let on_complete = |input_file: &str, result: CompleteContext| {
+            pb_println!(format_complete(
+                &format!(
+                    "{} ({})",
+                    path::basename(input_file),
+                    result.cal_context.filename_suffix
+                ),
+                result.status,
+            ));
 
-            // If the user has exported MRU_EXIT_ON_PANIC=1, then we should exit here.
-            // This will prevent situations where errors fly by on the screen and
-            // aren't noticed when testing.
-            if let Some(v) = option_env!("MRU_EXIT_ON_PANIC")
-                && v == "1"
-            {
-                process::exit(1);
-            };
-        }));
-
-        let on_complete = |input_file: &str, result: Result<CompleteContext>| match result {
-            Ok(res) => {
-                pb_println!(format_complete(
-                    &format!(
-                        "{} ({})",
-                        path::basename(input_file),
-                        res.cal_context.filename_suffix
-                    ),
-                    res.status,
-                ));
-            }
-            Err(res) => {
-                pb_println!(format!("Error: {:?}", res));
-                pb_println!(format_fail(input_file));
-            }
+            pb_inc!();
         };
 
         in_files.par_iter().try_for_each(|input_file| {

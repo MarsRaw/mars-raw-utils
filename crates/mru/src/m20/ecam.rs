@@ -1,6 +1,6 @@
 use crate::{
     calibfile,
-    calibrate::{Calibration, CompleteContext, cal_fail, cal_ok, cal_warn},
+    calibrate::{Calibration, CompleteContext, cal_ok},
     calprofile::CalProfile,
     decompanding,
     enums::{self, Instrument},
@@ -10,7 +10,7 @@ use crate::{
         MissionMetadata::{self, Surface},
         Subframe,
     },
-    register_calibrator, util,
+    register_calibrator,
 };
 use anyhow::{Error, Result, anyhow};
 use sciimg::{camera::cahvore::linearity, image::Image, path};
@@ -49,20 +49,11 @@ impl Calibration for M20EECam {
 
     fn process_file(
         &self,
-        input_file: &str,
+        raw_input: &MarsImage,
         cal_context: &CalProfile,
-        only_new: bool,
     ) -> Result<CompleteContext> {
-        let out_file = util::append_file_name(
-            input_file,
-            format!("-{}", cal_context.filename_suffix).as_str(),
-        );
-        if path::file_exists(&out_file) && only_new {
-            info!("Output file exists, skipping. ({})", out_file);
-            return cal_warn(cal_context, &out_file);
-        }
+        let mut raw = raw_input.to_owned();
 
-        let mut raw = MarsImage::open(input_file)?;
         let instrument = match raw.metadata.instrument() {
             Ok(instrument) => instrument,
             Err(why) => {
@@ -251,30 +242,24 @@ impl Calibration for M20EECam {
             raw.crop(2, 2, crop_to_width, crop_to_height);
         }
 
-        //
-        //
-
         // The camera model is prescaled relative to the scaling factor, so technically they are out of sync when scale_factor > 2.
         // We have already done the operations required to deal with scale_factor, so let's just set it to 1 so it
         // matches the scale of the camera model.
 
         let mut rover_metadata = match raw.metadata.as_surface() {
             Some(md) => md.clone(),
-            None => return cal_fail(cal_context, &out_file),
+            None => {
+                return Err(anyhow!(
+                    "Error: Failed to clone surface metadata on a surface mission image"
+                ));
+            }
         };
         rover_metadata.scale_factor = 1;
         raw.metadata.mission = Surface(rover_metadata);
 
-        vprintln!("Writing to disk...");
         raw.update_history();
 
-        match raw.save(&out_file) {
-            Ok(_) => cal_ok(cal_context, &out_file),
-            Err(why) => {
-                error!("Error saving file: {}", why);
-                cal_fail(cal_context, &out_file)
-            }
-        }
+        cal_ok(cal_context, Some(raw))
     }
 }
 
