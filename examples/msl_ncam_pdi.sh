@@ -185,19 +185,19 @@ if [[ $generate_mosaics -eq 1  && `ls N{L,R}*NCAM002[5-9]?*tif 2> /dev/null | wc
     # NCAM002[5-9]? - Typically a drive direction 5x1, complete the 360 7x1, and upper tier 12x1 (subframed to 384x1024, 512x1024, or 640x1024)
 
     # Create Left-eye Mosaic
-    mru composite -i NL*NCAM00[346,353]*.tif NL*NCAM00354*.tif NL*NCAM002[5-9]?*tif -o $nav_left_mosaic
+    mru composite -i `ls NL*NCAM00{346,353}*.tif NL*NCAM00354*.tif NL*NCAM002[5-9]?*tif` -o $nav_left_mosaic
 
     # Create Right-eye Mosaic
-    mru composite -i NR*NCAM00[346,353]*.tif NR*NCAM00354*.tif NR*NCAM002[5-9]?*tif -o $nav_right_mosaic
+    mru composite -i `ls NR*NCAM00{346,353}*.tif NR*NCAM00354*.tif NR*NCAM002[5-9]?*tif` -o $nav_right_mosaic
 
     # Create Red/Blue Anaglyph Mosaic
-    mru composite -i N{L,R}*NCAM00[346,353]*.tif N{L,R}*NCAM00354*.tif N{L,R}*NCAM002[5-9]?*tif -o $nav_anaglyph_mosaic -a
+    mru composite -i `ls N{L,R}*NCAM00{346,353}*.tif N{L,R}*NCAM00354*.tif N{L,R}*NCAM002[5-9]?*tif` -o $nav_anaglyph_mosaic -a
 
     # Create Left-eye Polar Stereographic Mosaic
-    mru composite -i NL*NCAM00[346,353]*.tif NL*NCAM00354*.tif NL*NCAM002[5-9]?*tif -o $nav_polar_mosaic -P ground-angle -p $polar_projection -z $polar_maximum_degrees_from_nadir
+    mru composite -i `ls NL*NCAM00{346,353}*.tif NL*NCAM00354*.tif NL*NCAM002[5-9]?*tif` -o $nav_polar_mosaic -P ground-angle -p $polar_projection -z $polar_maximum_degrees_from_nadir
 
     # Create Left-eye Polar Rectilinear (Vertical) Mosaic
-    mru composite -i NL*NCAM00[346,353]*.tif NL*NCAM00354*.tif NL*NCAM002[5-9]?*tif -o $nav_rectilinear_mosaic -p polar-rectilinear
+    mru composite -i `ls NL*NCAM00{346,353}*.tif NL*NCAM00354*.tif NL*NCAM002[5-9]?*tif` -o $nav_rectilinear_mosaic -p polar-rectilinear
 fi
 
 
@@ -271,7 +271,7 @@ if [[ $generate_pdi_mesh -eq 1 && `ls N{L,R}*NCAM002[5-9]?*tif 2> /dev/null | wc
     pdi_prod_type=`ls N{L,R}*NCAM002[5-9]?*tif | head -n 1 | cut -c 14-18`
 
     # For each stereo pair (they can be matched by looking at the SCLK portion of the file names), generate a mesh
-    for sclk in `ls NL*NCAM00[346,353]*.tif NL*NCAM00354*.tif NL*EDR_F*NCAM002[5-9]?*tif 2> /dev/null | cut -c 5-13`; do
+    for sclk in `ls NL*NCAM00{346,353}*.tif NL*NCAM00354*.tif NL*EDR_F*NCAM002[5-9]?*tif 2> /dev/null | cut -c 5-13`; do
 
         nav_mesh=N_L${psol}_${pdi_prod_type}_${site}_${drive}_${sclk}M_.obj
         echo $nav_mesh >> pdi_meshes.lis 
