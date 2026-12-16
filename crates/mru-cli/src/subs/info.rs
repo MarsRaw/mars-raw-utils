@@ -203,8 +203,12 @@ fn print_surface_properties_table_view(metadata: &SurfaceMetadata) {
 
 fn print_nonsurface_properties_table_view(metadata: &FlightMetadata) {
     print!(
-        "{:<15} {:<15} {}x{}",
-        metadata.camera_title, metadata.filter_name, metadata.width, metadata.height
+        "{:<15} {:<15} {:>5} {}x{}",
+        metadata.camera_title,
+        metadata.filter_name,
+        metadata.filter_wavelength,
+        metadata.width,
+        metadata.height
     );
 }
 
