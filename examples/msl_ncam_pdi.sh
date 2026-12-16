@@ -394,6 +394,7 @@ if [ $organize -eq 1 ]; then
         fi
 
         mv *MRUGNM_.tif mosaic 2> /dev/null
+        mv *MRUGNM_-metadata.json mosaic 2> /dev/null
     fi
 
     if [[ $generate_orrs -eq 1 && `ls *_ORR_.tif 2> /dev/null | wc -l ` -gt 0 ]]; then

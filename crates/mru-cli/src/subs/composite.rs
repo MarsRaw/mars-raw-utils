@@ -4,7 +4,15 @@ use clap::Parser;
 use mru::{
     composite::{CompositeOptions, ProjectionCont, create_composite},
     enums::{Projection, VerticalPerspective},
-    projection::polar::PolarView,
+    marsimage::MarsImage,
+    metadata::{
+        self, CylindricalProjectionParameters, ImageProjection, Mosaic, MosaicInput,
+        PolarProjectionParameters, ProjectionParameters,
+    },
+    projection::{
+        cylindrical,
+        polar::{self, PolarView, Pole},
+    },
 };
 use sciimg::path::PathToStringExt;
 use stump;
@@ -130,7 +138,7 @@ impl RunnableSubcommand for Composite {
             },
         };
 
-        let canvas = create_composite(&CompositeOptions {
+        let composite_options = CompositeOptions {
             in_files,
             anaglyph: self.anaglyph,
             azimuth_rotation,
@@ -145,9 +153,66 @@ impl RunnableSubcommand for Composite {
             grid_elevation_step: self.grid_elevation_step.unwrap_or(10),
             mono: self.mono,
             ..Default::default()
-        })?;
+        };
 
-        canvas.save(&output).expect("Failed to save image");
+        let canvas = create_composite(&composite_options)?;
+
+        let mut image = MarsImage::from_image(&canvas, mru::enums::Instrument::None);
+
+        let projection_parameters = match &projection {
+            Projection::Equirectangular
+            | Projection::EqualArea
+            | Projection::Perspective
+            | Projection::Mercator => {
+                let unrotated_map_extent =
+                    cylindrical::create_map_extent(&composite_options, &None)?;
+
+                ProjectionParameters::Cylindrical(CylindricalProjectionParameters {
+                    top_lat: unrotated_map_extent.top_lat,
+                    bottom_lat: unrotated_map_extent.bottom_lat,
+                    left_lon: unrotated_map_extent.left_lon,
+                    right_lon: unrotated_map_extent.right_lon,
+                    width: unrotated_map_extent.width,
+                    height: unrotated_map_extent.height,
+                    degrees_per_pixel: unrotated_map_extent.degrees_per_pixel,
+                })
+            }
+            _ => {
+                let unrotated_map_extent = polar::create_map_extent(&composite_options, &None)?;
+                ProjectionParameters::Polar(PolarProjectionParameters {
+                    min_x: unrotated_map_extent.min_x,
+                    max_x: unrotated_map_extent.max_x,
+                    min_y: unrotated_map_extent.min_y,
+                    max_y: unrotated_map_extent.max_y,
+                    max_radius: unrotated_map_extent.max_radius,
+                    max_edge_length: unrotated_map_extent.max_edge_length,
+                    eye_height: unrotated_map_extent.eye_height,
+                    pole: match unrotated_map_extent.pole {
+                        Pole::Zenith => metadata::Pole::Zenith,
+                        Pole::Nadir => metadata::Pole::Nadir,
+                    },
+                    max_theta: unrotated_map_extent.max_theta,
+                })
+            }
+        };
+
+        let sources: Vec<MosaicInput> = self
+            .input_files
+            .iter()
+            .map(|f| MosaicInput {
+                file: f.to_string(),
+                gain: 0.0,
+            })
+            .collect();
+
+        image.metadata.mosaic = Some(Mosaic {
+            projection: ImageProjection {
+                projection,
+                parameters: projection_parameters,
+            },
+            sources,
+        });
+        image.save(&output).expect("Failed to save image");
 
         pb_done!();
         Ok(())
