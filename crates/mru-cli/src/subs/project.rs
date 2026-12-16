@@ -231,7 +231,6 @@ fn project_image(
             gain: 0.0,
         }],
     });
-    projected_mars_image.update_history();
 
     projected_mars_image.save(&out_file)
 }

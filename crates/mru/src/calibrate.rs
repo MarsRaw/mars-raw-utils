@@ -133,13 +133,13 @@ pub fn process_input_file_with_profiles<F: Fn(&str, CompleteContext)>(
             on_cal_complete(input_file, cal_warn(cal_profile, None)?)
         } else {
             // Run calibration
-            let completed_context = match calibrator.process_file(&raw_image, cal_profile) {
+            let mut completed_context = match calibrator.process_file(&raw_image, cal_profile) {
                 Ok(cc) => cc,
                 Err(why) => bail!("Error during image calibration: {:?}", why),
             };
 
             // If the returned context includes the calibrated image, save it to disk. If that save fails, return an error.
-            if let Some(image_calibrated) = &completed_context.image_calibrated {
+            if let Some(image_calibrated) = &mut completed_context.image_calibrated {
                 match image_calibrated.save(&out_file_path) {
                     Ok(_) => info!("Calibrated image saved to {}", out_file_path),
                     Err(why) => {

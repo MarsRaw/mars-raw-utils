@@ -257,8 +257,6 @@ impl Calibration for M20EECam {
         rover_metadata.scale_factor = 1;
         raw.metadata.mission = Surface(rover_metadata);
 
-        raw.update_history();
-
         cal_ok(cal_context, Some(raw))
     }
 }

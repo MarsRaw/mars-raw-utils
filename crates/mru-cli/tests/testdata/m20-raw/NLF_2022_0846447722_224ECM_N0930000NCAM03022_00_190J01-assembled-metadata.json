@@ -8,9 +8,7 @@
     "inpaint": false,
     "cropped": false,
     "linearized": false,
-    "history": [
-      "mru -v m20-ecam-assemble -i NLF_2022_0846447722_224ECM_N0930000NCAM03022_01_190J01.png NLF_2022_0846447722_224ECM_N0930000NCAM03022_04_190J01.png NLF_2022_0846447722_224ECM_N0930000NCAM03022_07_190J01.png NLF_2022_0846447722_224ECM_N0930000NCAM03022_10_190J01.png -o NLF_2022_0846447722_224ECM_N0930000NCAM03022_00_190J01-assembled.png"
-    ]
+    "history": []
   },
   "image": {
     "link": "https://mars.nasa.gov/mars2020/multimedia/raw-images/NLF_2022_0846447722_224ECM_N0930000NCAM03022_01_190J",

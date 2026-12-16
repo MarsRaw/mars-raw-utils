@@ -117,7 +117,6 @@ impl StereoRange {
         out_rover_metadata.subframe_rect = None;
         // Adjust to whatever your pipeline expects for a distortion-free model:
         out_rover_metadata.camera_model_type = Some("CAHV".to_string());
-        out.update_history();
         out.metadata.from_surface(&out_rover_metadata);
 
         Ok(out)

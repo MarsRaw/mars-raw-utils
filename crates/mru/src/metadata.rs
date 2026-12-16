@@ -11,6 +11,7 @@ use sciimg::vector::Vector;
 use serde::{Deserialize, Serialize};
 
 use anyhow::{Result, anyhow};
+use std::env;
 use std::fs::File;
 use std::io::Read;
 use std::path::Path;
@@ -50,6 +51,26 @@ impl Subframe {
 }
 
 #[derive(Serialize, Deserialize, Clone, Default)]
+pub struct HistoryEntry {
+    command: String,
+    #[serde(with = "as_utc_datetime")]
+    date: DateTime<Utc>,
+    software_name: String,
+    software_version: String,
+}
+
+impl HistoryEntry {
+    pub fn now() -> Self {
+        HistoryEntry {
+            command: env::args().collect::<Vec<String>>().join(" "),
+            date: Utc::now(),
+            software_name: env!("CARGO_PKG_NAME").to_string(),
+            software_version: env!("CARGO_PKG_VERSION").to_string(),
+        }
+    }
+}
+
+#[derive(Serialize, Deserialize, Clone, Default)]
 pub struct ProcessingState {
     #[serde(default = "default_false")]
     pub decompand: bool,
@@ -65,7 +86,13 @@ pub struct ProcessingState {
     pub cropped: bool,
     #[serde(default = "default_false")]
     pub linearized: bool,
-    pub history: Vec<String>,
+    pub history: Vec<HistoryEntry>,
+}
+
+impl ProcessingState {
+    pub fn update_history(&mut self) {
+        self.history.push(HistoryEntry::now());
+    }
 }
 
 #[derive(Serialize, Deserialize, Clone, Default)]

@@ -56,8 +56,6 @@ impl Calibration for MslChemCam {
         vprintln!("Normalizing...");
         raw.image.normalize_to_16bit_with_max(data_max);
 
-        vprintln!("Writing to disk...");
-        raw.update_history();
         raw.image.set_using_alpha(true);
 
         cal_ok(cal_context, Some(raw))

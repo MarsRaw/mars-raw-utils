@@ -81,7 +81,6 @@ impl RunnableSubcommand for Crop {
 
                 info!("Saving output to {}", out_file);
 
-                raw.update_history();
                 raw.save(&out_file).expect("Failed to save image");
             } else {
                 error!("File not found: {:?}", in_file);

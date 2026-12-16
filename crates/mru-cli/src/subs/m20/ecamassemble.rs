@@ -8,7 +8,6 @@ use mru::m20::assemble::{Composite, NavcamTile};
 use mru::m20::ncamlevels;
 use mru::util;
 use sciimg::path;
-use std::env;
 use std::process;
 use stump::warn;
 
@@ -127,10 +126,7 @@ impl RunnableSubcommand for M20EcamAssemble {
         let mut metadata = tiles[0].image.metadata.clone();
 
         // Add the current process to the image history
-        metadata
-            .processing
-            .history
-            .push(env::args().collect::<Vec<String>>().join(" "));
+        metadata.processing.update_history();
 
         // Update the subframe region to reflect the cropped composite
         match &mut metadata.mission {

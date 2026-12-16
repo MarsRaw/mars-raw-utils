@@ -39,9 +39,6 @@ impl Calibration for M20SherlocAci {
             }
         }
 
-        vprintln!("Writing to disk...");
-        raw.update_history();
-
         cal_ok(cal_context, Some(raw))
     }
 }

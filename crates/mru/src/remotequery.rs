@@ -273,9 +273,12 @@ async fn download_remote_image(
     .await
     {
         Ok(_) => {
+            let mut md = image_md.clone();
+            md.processing.update_history();
+
             _ = save_image_json(
-                &image_md.image.derived_filename,
-                image_md,
+                &md.image.derived_filename,
+                &md,
                 Some(query.output_path.as_ref()),
             );
             on_image_downloaded(image_md);

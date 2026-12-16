@@ -53,8 +53,6 @@ impl Calibration for M20CacheCam {
             raw.image.normalize_to_16bit_with_max(data_max);
         }
 
-        vprintln!("Writing to disk...");
-
         cal_ok(cal_context, Some(raw))
     }
 }

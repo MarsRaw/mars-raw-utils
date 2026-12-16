@@ -48,9 +48,6 @@ impl Calibration for M20SkyCam {
         let crop_to_height = raw.image.height - 2;
         raw.image.crop(18, 1, crop_to_width, crop_to_height);
 
-        vprintln!("Writing to disk...");
-        raw.update_history();
-
         cal_ok(cal_context, Some(raw))
     }
 }

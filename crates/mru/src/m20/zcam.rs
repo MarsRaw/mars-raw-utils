@@ -251,8 +251,6 @@ impl Calibration for M20MastcamZ {
             raw.image.normalize_to_16bit_with_max(data_max);
         }
 
-        raw.update_history();
-
         match warn {
             true => cal_warn(cal_context, Some(raw)),
             false => cal_ok(cal_context, Some(raw)),

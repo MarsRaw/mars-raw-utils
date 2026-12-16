@@ -1,4 +1,4 @@
-use std::{env, path::Path, str::FromStr};
+use std::{path::Path, str::FromStr};
 
 use anyhow::{Error, Result, anyhow};
 use sciimg::{
@@ -201,13 +201,6 @@ impl MarsImage {
         }
     }
 
-    pub fn update_history(&mut self) {
-        self.metadata
-            .processing
-            .history
-            .push(env::args().collect::<Vec<String>>().join(" "));
-    }
-
     pub fn save<P: AsRef<Path>>(&self, to_file: P) -> Result<()> {
         if let Err(why) = self.image.save(&to_file) {
             return Err(anyhow!("File save failure: {:?}", why));
@@ -217,7 +210,11 @@ impl MarsImage {
             if self.metadata.processing.history.is_empty() {
                 warn!("Saving MarsImage without history");
             }
-            util::save_image_json(to_file, &self.metadata, None)?;
+
+            let mut md_to_save = self.metadata.clone();
+            md_to_save.processing.update_history();
+
+            util::save_image_json(to_file, &md_to_save, None)?;
             info!("File saved.");
             Ok(())
         } else {

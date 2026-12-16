@@ -259,9 +259,6 @@ impl Calibration for MslMastcam {
         rover_metadata.scale_factor = subframing.scale_factor as u32;
         raw.metadata.mission = crate::metadata::MissionMetadata::Surface(rover_metadata);
 
-        info!("Writing to disk...");
-        raw.update_history();
-
         cal_ok(cal_context, Some(raw))
     }
 }

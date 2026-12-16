@@ -186,7 +186,6 @@ fn cross_file_decorrelation(input_files: &[PathBuf], ignore_black: bool) -> Resu
             image.image.set_mode(ImageMode::U16BIT);
 
             info!("Writing to disk...");
-            image.update_history();
             image
                 .save(util::append_file_name(in_file, "-decorr"))
                 .expect("Failed to save image");
@@ -224,7 +223,6 @@ fn individual_file_decorrelation(input_files: &Vec<PathBuf>, ignore_black: bool)
             image.image.set_mode(ImageMode::U16BIT);
 
             info!("Writing to disk...");
-            image.update_history();
             image
                 .save(util::append_file_name(in_file, "-decorr"))
                 .expect("Failed to save image");

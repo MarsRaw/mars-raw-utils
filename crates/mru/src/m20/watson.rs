@@ -95,9 +95,6 @@ impl Calibration for M20Watson {
             raw.image.normalize_to_16bit_with_max(data_max);
         }
 
-        vprintln!("Writing to disk...");
-        raw.update_history();
-
         cal_ok(cal_context, Some(raw))
     }
 }
