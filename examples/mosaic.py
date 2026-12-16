@@ -102,7 +102,8 @@ def read_geo(meta, path):
     else:
         raise ValueError(f"{path}: unrecognised projection parameters "
                          f"({list(params) if params else list(proj)})")
-    for entry in reversed(meta.get("processing", {}).get("history", [])):
+
+    for entry in reversed(list(str(f["command"]) for f in meta.get("processing", {}).get("history", []))):
         m = re.search(r"mru project\b.*?(?:\s-p|\s--projection)[ =]+([\w-]+)", entry)
         if m:
             geo.name = VARIANT_ALIASES.get(m.group(1).lower(), m.group(1).lower())

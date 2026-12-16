@@ -11,6 +11,7 @@ use mru::enums::VerticalPerspective;
 use mru::marsimage::MarsImage;
 use mru::metadata;
 use mru::metadata::CylindricalProjectionParameters;
+use mru::metadata::Perspective;
 use mru::metadata::PolarProjectionParameters;
 use mru::metadata::ProjectionParameters;
 use mru::metadata::{ImageProjection, Mosaic, MosaicInput};
@@ -133,6 +134,7 @@ fn project_image(
     mono: bool,
     initial_origin: Option<Vector>,
     map_extent: Option<ExtentCont>,
+    perspective: VerticalPerspective,
 ) -> Result<()> {
     let file_suffix = match &projection {
         Projection::Equirectangular
@@ -197,6 +199,14 @@ fn project_image(
                 width: unrotated_map_extent.width,
                 height: unrotated_map_extent.height,
                 degrees_per_pixel: unrotated_map_extent.degrees_per_pixel,
+                gridlines: false,
+                grid_azimuth_step: 0,
+                grid_elevation_step: 0,
+                grid_data_value: 65535.0,
+                transparent,
+                azimuth_rotation,
+                vertical_perspective: Perspective::from_vertical_perspective(perspective),
+                mono,
             })
         }
         // All the others are polar at the moment
@@ -217,6 +227,14 @@ fn project_image(
                     Pole::Nadir => metadata::Pole::Nadir,
                 },
                 max_theta: unrotated_map_extent.max_theta,
+                gridlines: false,
+                grid_azimuth_step: 0,
+                grid_elevation_step: 0,
+                grid_data_value: 65535.0,
+                transparent,
+                azimuth_rotation,
+                vertical_perspective: Perspective::from_vertical_perspective(perspective),
+                mono,
             })
         }
     };
@@ -254,7 +272,7 @@ impl RunnableSubcommand for Project {
         let max_radius = self.distance.unwrap_or(25.0);
         let projection = self.projection.unwrap_or(Projection::Equirectangular);
 
-        let polar_view = match self.perspective.unwrap_or(VerticalPerspective::Ground) {
+        let polar_view = match self.perspective.unwrap_or_default() {
             VerticalPerspective::Sky => PolarView::Sky {
                 max_zenith_deg: self.max_zenith_angle.unwrap_or(90.0),
             },
@@ -306,6 +324,7 @@ impl RunnableSubcommand for Project {
                 self.mono,
                 initial_origin,
                 map_ext,
+                self.perspective.unwrap_or_default(),
             )
             .map_err(|why| anyhow!("Error reprojecting image: {:?}", why))
         })?;

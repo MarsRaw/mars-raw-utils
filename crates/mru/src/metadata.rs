@@ -1,4 +1,4 @@
-use crate::enums::{Instrument, Mission, Projection};
+use crate::enums::{Instrument, Mission, Projection, VerticalPerspective};
 use crate::serializers::{
     as_tuple, as_utc_datetime, as_utc_datetime_opt, default_blank, default_false,
     default_vec_f64_none,
@@ -182,6 +182,33 @@ impl Default for MissionMetadata {
     }
 }
 
+// A metadata representative of enums::VerticalPerspective
+#[derive(Debug, Copy, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub enum Perspective {
+    Sky,
+    #[default]
+    Ground,
+    GroundAngle,
+}
+
+impl Perspective {
+    pub fn from_vertical_perspective(vert_perspective: VerticalPerspective) -> Self {
+        match vert_perspective {
+            VerticalPerspective::Ground => Perspective::Ground,
+            VerticalPerspective::GroundAngle => Perspective::GroundAngle,
+            VerticalPerspective::Sky => Perspective::Sky,
+        }
+    }
+
+    pub fn to_vertical_perspective(&self) -> VerticalPerspective {
+        match self {
+            Self::Ground => VerticalPerspective::Ground,
+            Self::GroundAngle => VerticalPerspective::GroundAngle,
+            Self::Sky => VerticalPerspective::Sky,
+        }
+    }
+}
+
 #[derive(Debug, Serialize, Deserialize, Clone, Copy, Default)]
 pub struct CylindricalProjectionParameters {
     pub top_lat: f64,
@@ -191,6 +218,14 @@ pub struct CylindricalProjectionParameters {
     pub width: usize,
     pub height: usize,
     pub degrees_per_pixel: f64,
+    pub gridlines: bool,
+    pub grid_azimuth_step: usize,
+    pub grid_elevation_step: usize,
+    pub grid_data_value: f32,
+    pub transparent: bool,
+    pub azimuth_rotation: f64,
+    pub vertical_perspective: Perspective,
+    pub mono: bool,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, Copy, Default)]
@@ -211,6 +246,14 @@ pub struct PolarProjectionParameters {
     pub eye_height: f64,
     pub pole: Pole,
     pub max_theta: f64,
+    pub gridlines: bool,
+    pub grid_azimuth_step: usize,
+    pub grid_elevation_step: usize,
+    pub grid_data_value: f32,
+    pub transparent: bool,
+    pub azimuth_rotation: f64,
+    pub vertical_perspective: Perspective,
+    pub mono: bool,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, Copy)]

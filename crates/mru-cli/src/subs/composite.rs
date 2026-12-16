@@ -6,7 +6,7 @@ use mru::{
     enums::{Projection, VerticalPerspective},
     marsimage::MarsImage,
     metadata::{
-        self, CylindricalProjectionParameters, ImageProjection, Mosaic, MosaicInput,
+        self, CylindricalProjectionParameters, ImageProjection, Mosaic, MosaicInput, Perspective,
         PolarProjectionParameters, ProjectionParameters,
     },
     projection::{
@@ -125,7 +125,7 @@ impl RunnableSubcommand for Composite {
         let max_radius = self.distance.unwrap_or(25.0);
         let projection = self.projection.unwrap_or(Projection::Equirectangular);
 
-        let polar_view = match self.perspective.unwrap_or(VerticalPerspective::Ground) {
+        let polar_view = match self.perspective.unwrap_or_default() {
             VerticalPerspective::Sky => PolarView::Sky {
                 max_zenith_deg: self.max_zenith_angle.unwrap_or(90.0),
             },
@@ -175,6 +175,16 @@ impl RunnableSubcommand for Composite {
                     width: unrotated_map_extent.width,
                     height: unrotated_map_extent.height,
                     degrees_per_pixel: unrotated_map_extent.degrees_per_pixel,
+                    gridlines: self.grid,
+                    grid_azimuth_step: self.grid_azimuth_step.unwrap_or(10),
+                    grid_elevation_step: self.grid_elevation_step.unwrap_or(10),
+                    grid_data_value: self.grid_value.unwrap_or(65535.0),
+                    transparent: self.transparent,
+                    azimuth_rotation,
+                    vertical_perspective: Perspective::from_vertical_perspective(
+                        self.perspective.unwrap_or_default(),
+                    ),
+                    mono: self.mono,
                 })
             }
             _ => {
@@ -192,6 +202,16 @@ impl RunnableSubcommand for Composite {
                         Pole::Nadir => metadata::Pole::Nadir,
                     },
                     max_theta: unrotated_map_extent.max_theta,
+                    gridlines: self.grid,
+                    grid_azimuth_step: self.grid_azimuth_step.unwrap_or(10),
+                    grid_elevation_step: self.grid_elevation_step.unwrap_or(10),
+                    grid_data_value: self.grid_value.unwrap_or(65535.0),
+                    transparent: self.transparent,
+                    azimuth_rotation,
+                    vertical_perspective: Perspective::from_vertical_perspective(
+                        self.perspective.unwrap_or_default(),
+                    ),
+                    mono: self.mono,
                 })
             }
         };
