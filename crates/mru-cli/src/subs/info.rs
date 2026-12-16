@@ -1,5 +1,7 @@
+use std::path::Path;
+
 use crate::subs::runnable::RunnableSubcommand;
-use anyhow::Result;
+use anyhow::{Result, bail};
 use clap::Parser;
 use mru::{
     enums::Instrument,
@@ -12,6 +14,9 @@ use mru::{
 pub struct Info {
     #[arg(long, short, help = "Input images", required(true), num_args = 1..)]
     input_files: Vec<std::path::PathBuf>,
+
+    #[arg(long, short, help = "Table format")]
+    table: bool,
 }
 
 pub trait YesNo {
@@ -28,7 +33,7 @@ impl YesNo for bool {
     }
 }
 
-fn print_surface_properties(metadata: &SurfaceMetadata) {
+fn print_surface_properties_default_view(metadata: &SurfaceMetadata) {
     println!("Sol:                         {}", metadata.sol);
     if let Some(sclk) = metadata.sclk {
         println!("SCLK:                        {}", sclk);
@@ -73,7 +78,7 @@ fn print_surface_properties(metadata: &SurfaceMetadata) {
     println!("Sample Type:                 {}", metadata.sample_type);
 }
 
-fn print_nonsurface_properties(metadata: &FlightMetadata) {
+fn print_nonsurface_properties_default_view(metadata: &FlightMetadata) {
     println!("Camera Name:                 {}", metadata.camera_name);
     println!("Camera Title:                {}", metadata.camera_title);
 
@@ -106,12 +111,17 @@ fn print_nonsurface_properties(metadata: &FlightMetadata) {
     println!("Image Height:                {}", metadata.height);
 }
 
-impl RunnableSubcommand for Info {
-    async fn run(&self) -> Result<()> {
-        for in_file in self.input_files.iter() {
+fn print_info_default_view<P: AsRef<Path>>(input_files: &[P]) -> Result<()> {
+    input_files
+        .iter()
+        .map(|f| f.as_ref())
+        .try_for_each(|in_file| {
             if in_file.exists() {
                 println!("Image: {:?}", in_file);
-                let img = MarsImage::open(in_file)?;
+                let img = match MarsImage::open(in_file) {
+                    Ok(img) => img,
+                    Err(why) => bail!("Error: Failure opening image: {:?}", why),
+                };
 
                 println!(
                     "Mission:                     {}",
@@ -124,8 +134,8 @@ impl RunnableSubcommand for Info {
                 println!("Image Id:                    {}", img.metadata.imageid());
 
                 match &img.metadata.mission {
-                    MissionMetadata::Surface(m) => print_surface_properties(m),
-                    MissionMetadata::Flight(m) => print_nonsurface_properties(m),
+                    MissionMetadata::Surface(m) => print_surface_properties_default_view(m),
+                    MissionMetadata::Flight(m) => print_nonsurface_properties_default_view(m),
                 };
 
                 println!(
@@ -172,7 +182,68 @@ impl RunnableSubcommand for Info {
             } else {
                 error!("File not found: {:?}", in_file);
             }
+            Ok(())
+        })
+}
+
+fn print_surface_properties_table_view(metadata: &SurfaceMetadata) {
+    print!(
+        "  {:<20} {:>5} {:>6} {:<15} {} {}",
+        metadata.date_taken_mars.as_ref().unwrap_or(&"".to_string()),
+        metadata.site.unwrap_or_default(),
+        metadata.drive.unwrap_or_default(),
+        metadata.instrument,
+        metadata.scale_factor,
+        match metadata.thumbnail {
+            true => "yes",
+            false => "no",
         }
-        Ok(())
+    );
+}
+
+fn print_nonsurface_properties_table_view(metadata: &FlightMetadata) {
+    print!(
+        "{:<15} {:<15} {}x{}",
+        metadata.camera_title, metadata.filter_name, metadata.width, metadata.height
+    );
+}
+
+fn print_info_table_view<P: AsRef<Path>>(input_files: &[P]) -> Result<()> {
+    input_files
+        .iter()
+        .map(|f| f.as_ref())
+        .try_for_each(|in_file| {
+            if in_file.exists() {
+                let img = match MarsImage::open(in_file) {
+                    Ok(img) => img,
+                    Err(why) => bail!("Error: Failure opening image: {:?}", why),
+                };
+
+                print!(
+                    "{:<80} {:<30} ",
+                    in_file.file_name().unwrap_or_default().to_string_lossy(),
+                    format!("{:<30}", img.metadata.image.date_taken_utc)
+                );
+
+                match &img.metadata.mission {
+                    MissionMetadata::Surface(m) => print_surface_properties_table_view(m),
+                    MissionMetadata::Flight(m) => print_nonsurface_properties_table_view(m),
+                };
+
+                println!();
+            } else {
+                error!("File not found: {:?}", in_file);
+            }
+            Ok(())
+        })
+}
+
+impl RunnableSubcommand for Info {
+    async fn run(&self) -> Result<()> {
+        if self.table {
+            print_info_table_view(&self.input_files)
+        } else {
+            print_info_default_view(&self.input_files)
+        }
     }
 }
