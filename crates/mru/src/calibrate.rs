@@ -11,6 +11,7 @@ use crate::{
     marsimage::MarsImage,
     memcache::load_image,
     metadata::{self, MissionMetadata, Subframe},
+    subframing::SubframeDownsample,
     util,
 };
 
@@ -192,29 +193,49 @@ macro_rules! register_calibrator {
     };
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone, Copy)]
 pub struct AutoSubframe {
-    pub rows: usize,
-    pub cols: usize,
+    pub start_line: usize,
+    pub start_sample: usize,
 }
 
 impl Default for AutoSubframe {
     fn default() -> Self {
-        AutoSubframe { rows: 2, cols: 2 }
+        AutoSubframe {
+            start_line: 2,
+            start_sample: 2,
+        }
     }
 }
 
-#[derive(Debug, Default)]
+pub type CalibrationOverrides = Option<Box<dyn Fn(&mut MarsImage) -> Result<()>>>;
+pub type AutoSubframeDeterminate = Option<Box<dyn Fn(Instrument, usize, usize) -> AutoSubframe>>;
+pub type ExpectedSubframingDeterminate =
+    Option<Box<dyn Fn(Instrument, usize, usize) -> Result<SubframeDownsample>>>;
+
+#[derive(Default)]
 pub struct InstrumentRequirements {
+    pub overrides_before: CalibrationOverrides,
+
     pub debayer: bool,
     pub ilt: bool,
+
     pub force_auto_subframe: bool,
     pub auto_subframe: Option<AutoSubframe>,
+    // If the requirements call for auto subframing, either we use the auto_subframe, or if that's None we can use a more dynamic determinate
+    pub auto_subframe_determinate: AutoSubframeDeterminate,
+
     pub alpha_mask: bool,
     pub destretch: bool,
     pub dark_signal_correction: bool,
     pub dsc_required_pixel_width: usize,
     pub dark_reference_column_width: usize,
+
+    pub apply_dct_coefficient_fix: bool,
+    pub use_subframe_determinate_if_no_subframe_rect: bool,
+    pub expected_subframing_determinate: ExpectedSubframingDeterminate,
+
+    pub overrides_after: CalibrationOverrides,
 }
 
 fn load_flat(
@@ -340,14 +361,14 @@ fn load_lut(instrument: Instrument) -> Result<Option<LookUpTable>> {
 /// };
 /// basic_calibrator!(
 ///     "Mars2020 CacheCam",
-///     Instrument::M20CacheCam,
 ///     InstrumentRequirements {
 ///         debayer: true,
 ///         ilt: true,
 ///         force_auto_subframe: true,
-///         auto_subframe: Some(AutoSubframe { rows: 2, cols: 2 }),
+///         auto_subframe: Some(AutoSubframe { start_line: 2, start_sample: 2 }),
 ///         ..Default::default()
-///     }
+///     },
+///     Instrument::M20CacheCam
 /// );
 /// ```
 pub fn apply_basic_calibration_surface(
@@ -357,18 +378,54 @@ pub fn apply_basic_calibration_surface(
 ) -> Result<MarsImage> {
     let mut raw = raw_input.to_owned();
 
+    // We allow individual instruments to define some extra logic to be run on a raw image before and after the calibration.
+    // This is the 'before' part...
+    if let Some(overrides_before) = &requirements.overrides_before {
+        overrides_before(&mut raw)?;
+    }
+
+    if requirements.apply_dct_coefficient_fix {
+        raw.reload_with_dct_coefficient_fix()?;
+    }
+
     let image_started_grayscale = raw.image.is_grayscale();
 
-    let subframe_rect = match &raw.metadata.mission {
+    let mut subframe_rect = match &raw.metadata.mission {
         MissionMetadata::Surface(surface_metadata) => surface_metadata.subframe_rect.clone(),
         MissionMetadata::Flight(flight_metadata) => flight_metadata.subframe_rect.clone(),
     };
 
-    let scale_factor = if let Some(md) = raw.metadata.as_surface() {
+    let mut scale_factor = if let Some(md) = raw.metadata.as_surface() {
         md.scale_factor
     } else {
         1
     };
+
+    // We give the options for individual instruments to define an expected set of subframing if that subframing is generally
+    // excluded from the NASA metadata.
+    if subframe_rect.is_none()
+        && requirements.use_subframe_determinate_if_no_subframe_rect
+        && let Some(expected_subframing_determinate) = &requirements.expected_subframing_determinate
+    {
+        let expected_subframing =
+            expected_subframing_determinate(raw.instrument, raw.image.width, raw.image.height)?;
+
+        subframe_rect = Some(Subframe {
+            start_sample: expected_subframing.subframe.start_sample,
+            start_line: expected_subframing.subframe.start_line,
+            width: expected_subframing.subframe.width,
+            height: expected_subframing.subframe.height,
+        });
+
+        scale_factor = expected_subframing.scale_factor;
+    } else if subframe_rect.is_none()
+        && requirements.use_subframe_determinate_if_no_subframe_rect
+        && requirements.expected_subframing_determinate.is_none()
+    {
+        return Err(anyhow!(
+            "Programmer Error: No subframe_rect in metadata and instrument requires use of determinate. Determinate not defined."
+        ));
+    }
 
     ///////////
     // Open Inpaint
@@ -483,6 +540,17 @@ pub fn apply_basic_calibration_surface(
             .convert_colorspace(color::ColorSpaceType::RGB, color::ColorSpaceType::sRGB)?;
     }
 
+    if cal_context.hot_pixel_detection_threshold > 0.0 {
+        info!(
+            "Hot pixel correction with variance threshold {}...",
+            cal_context.hot_pixel_detection_threshold
+        );
+        raw.hot_pixel_correction(
+            cal_context.hot_pixel_window_size,
+            cal_context.hot_pixel_detection_threshold,
+        );
+    }
+
     if cal_context.decorrelate_color {
         info!("Normalizing with decorrelated colors...");
         raw.image.normalize_to_16bit_decorrelated();
@@ -493,15 +561,21 @@ pub fn apply_basic_calibration_surface(
 
     // If user requests the autosubframing or the requirements want it forced
     // ...And the auto subframe dimensions have been defined
-    if (cal_context.auto_subframing || requirements.force_auto_subframe)
-        && let Some(auto_subframe) = &requirements.auto_subframe
-    {
+    if cal_context.auto_subframing || requirements.force_auto_subframe {
+        let auto_subframe = if let Some(auto_subframe) = &requirements.auto_subframe {
+            auto_subframe.to_owned()
+        } else if let Some(auto_subframe_determinate) = &requirements.auto_subframe_determinate {
+            auto_subframe_determinate(raw.instrument, raw.image.width, raw.image.height)
+        } else {
+            AutoSubframe::default()
+        };
+
         info!("Applying auto subframing...");
-        let crop_to_width = raw.image.width - auto_subframe.cols * 2;
-        let crop_to_height = raw.image.height - auto_subframe.rows * 2;
+        let crop_to_width = raw.image.width - auto_subframe.start_sample * 2;
+        let crop_to_height = raw.image.height - auto_subframe.start_line * 2;
         raw.crop(
-            auto_subframe.cols,
-            auto_subframe.rows,
+            auto_subframe.start_sample,
+            auto_subframe.start_line,
             crop_to_width,
             crop_to_height,
         );
@@ -510,13 +584,13 @@ pub fn apply_basic_calibration_surface(
             let mut new_subframe = subframe.clone();
             new_subframe.height = crop_to_height;
             new_subframe.width = crop_to_width;
-            new_subframe.start_line += auto_subframe.rows;
-            new_subframe.start_sample += auto_subframe.cols;
+            new_subframe.start_line += auto_subframe.start_line;
+            new_subframe.start_sample += auto_subframe.start_sample;
             new_subframe
         } else {
             Subframe {
-                start_sample: auto_subframe.cols,
-                start_line: auto_subframe.rows,
+                start_sample: auto_subframe.start_sample,
+                start_line: auto_subframe.start_line,
                 width: crop_to_width,
                 height: crop_to_height,
             }
@@ -534,6 +608,12 @@ pub fn apply_basic_calibration_surface(
                 raw.metadata.mission = MissionMetadata::Flight(md);
             }
         };
+    }
+
+    // We allow individual instruments to define some extra logic to be run on a raw image before and after the calibration.
+    // This is the 'after' part...
+    if let Some(overrides_after) = &requirements.overrides_after {
+        overrides_after(&mut raw)?;
     }
 
     Ok(raw)
@@ -570,14 +650,56 @@ macro_rules! _basic_calibrator_inner {
 
 #[macro_export]
 macro_rules! basic_calibrator {
-    ($name:expr, $instrument:path, $requirements:expr) => {
-        gensym::gensym! { $crate::_basic_calibrator_inner!{$name, $instrument, $requirements} }
+    ($name:expr, $requirements:expr, $( $instrument:path ),* $(,)?) => {
+        $(
+            gensym::gensym! { $crate::_basic_calibrator_inner!{$name, $instrument, $requirements} }
+        )*
     };
 }
 
 #[macro_export]
 macro_rules! default_calibrator {
-    ($name:expr, $instrument:path) => {
-        gensym::gensym! { $crate::_basic_calibrator_inner!{$name, $instrument, InstrumentRequirements::default()} }
+    ($name:expr, $( $instrument:path ),* $(,)?) => {
+        $(
+            gensym::gensym! { $crate::_basic_calibrator_inner!{$name, $instrument, InstrumentRequirements::default()} }
+        )*
+    };
+}
+
+#[macro_export]
+macro_rules! _calibrator_callback_option_box {
+    ($closure:expr) => {
+        Some(Box::new($closure))
+    };
+}
+
+#[macro_export]
+macro_rules! calibration_overrides {
+    ($closure:expr) => {
+        $crate::_calibrator_callback_option_box!($closure)
+    };
+}
+
+#[macro_export]
+macro_rules! auto_subframe_determinate {
+    ($closure:expr) => {
+        $crate::_calibrator_callback_option_box!($closure)
+    };
+}
+
+#[macro_export]
+macro_rules! expected_subframing_determinate {
+    ($closure:expr) => {
+        $crate::_calibrator_callback_option_box!($closure)
+    };
+}
+
+#[macro_export]
+macro_rules! auto_subframe {
+    ($start_line:expr, $start_sample:expr) => {
+        Some($crate::calibrate::AutoSubframe {
+            start_line: $start_line,
+            start_sample: $start_sample,
+        })
     };
 }

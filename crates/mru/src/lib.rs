@@ -113,6 +113,9 @@ pub mod serializers;
 // Procedures for support stereo processing
 pub mod stereo;
 
+// Container for handling expected subframes
+pub mod subframing;
+
 // Linearize lens distortion based on CAHVORE camera model
 pub mod linearize;
 

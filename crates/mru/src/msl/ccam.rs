@@ -2,9 +2,9 @@ use crate::{basic_calibrator, calibrate::InstrumentRequirements, enums::Instrume
 
 basic_calibrator!(
     "MSL ChemCam",
-    Instrument::MslChemCam,
     InstrumentRequirements {
         alpha_mask: true,
         ..Default::default()
-    }
+    },
+    Instrument::MslChemCam,
 );
