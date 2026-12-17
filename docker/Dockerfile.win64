@@ -1,0 +1,21 @@
+FROM rust:latest
+
+ARG MRU_VERSION=0.10.0
+ENV MRU_VERSION=${MRU_VERSION}
+
+RUN apt update && apt upgrade -y 
+RUN apt install -y g++-mingw-w64-x86-64 wixl
+ 
+RUN rustup target add x86_64-pc-windows-gnu 
+
+WORKDIR /mars
+
+COPY . .
+
+RUN cargo build --target x86_64-pc-windows-gnu --release
+
+RUN cp wix/License.rtf License.rtf
+
+RUN wixl -v -a x64 --ext ui -D Version=${MRU_VERSION} -D CargoTargetBinDir=target/x86_64-pc-windows-gnu/release -o target/mru_${MRU_VERSION}_x86_64.msi wix/main-wixl.wxs
+
+RUN ls -l target/

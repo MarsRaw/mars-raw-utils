@@ -1,0 +1,1272 @@
+<?xml version='1.0' encoding='utf-8'?>
+<!--
+  Copyright (C) 2017 Christopher R. Field.
+  Copyright (C) 2023 Kevin M. Gill
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+  http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+
+<!--
+  The "cargo wix" subcommand provides a variety of predefined variables available
+  for customization of this template. The values for each variable are set at
+  installer creation time. The following variables are available:
+
+  TargetTriple      = The rustc target triple name.
+  TargetEnv         = The rustc target environment. This is typically either
+                      "msvc" or "gnu" depending on the toolchain downloaded and
+                      installed.
+  TargetVendor      = The rustc target vendor. This is typically "pc", but Rust
+                      does support other vendors, like "uwp".
+  CargoTargetBinDir = The complete path to the binary (exe). The default would
+                      be "target\release\<BINARY_NAME>.exe" where
+                      "<BINARY_NAME>" is replaced with the name of each binary
+                      target defined in the package's manifest (Cargo.toml). If
+                      a different rustc target triple is used than the host,
+                      i.e. cross-compiling, then the default path would be
+                      "target\<CARGO_TARGET>\<CARGO_PROFILE>\<BINARY_NAME>.exe",
+                      where "<CARGO_TARGET>" is replaced with the "CargoTarget"
+                      variable value and "<CARGO_PROFILE>" is replaced with the
+                      value from the `CargoProfile` variable.
+  CargoTargetDir    = The path to the directory for the build artifacts, i.e.
+                      "target".
+  CargoProfile      = Either "debug" or `release` depending on the build
+                      profile. The default is "release".
+  Version           = The version for the installer. The default is the
+                      "Major.Minor.Fix" semantic versioning number of the Rust
+                      package.
+-->
+
+<!-- 
+
+    Mars Raw Utils:
+
+    TODO:
+    x Review defaults
+    x Add calibration data to installer
+    x Ensure the executables can find the calibration data
+    x Create Start Menu / Desktop icons for
+        x CLI link in Start Menu. 
+        x Uninstaller
+        x Link to help / documentation
+    * Graphics, icons
+
+-->
+
+<!--
+  Please do not remove these pre-processor If-Else blocks. These are used with
+  the `cargo wix` subcommand to automatically determine the installation
+  destination for 32-bit versus 64-bit installers. Removal of these lines will
+  cause installation errors.
+-->
+
+<Wix xmlns='http://schemas.microsoft.com/wix/2006/wi'>
+
+    <Product
+        Id='*'
+        Name='Mars Raw Utils'
+        UpgradeCode='EA950E3E-6F71-4180-9D72-1D81E16841F3'
+        Manufacturer='Kevin M. Gill'
+        Language='1033'
+        Version='$(var.Version)'>
+
+        <Package Id='*'
+            Keywords='Installer'
+            Description='Utilities for working with publicly available raw MSL, Mars2020, and InSight images'
+            Manufacturer='Kevin M. Gill'
+            InstallerVersion='450'
+            Languages='1033'
+            Compressed='yes'
+            />
+
+        <MajorUpgrade
+            DowngradeErrorMessage='A newer version of [ProductName] is already installed. Setup will now exit.'/>
+
+        <Media Id='1' Cabinet='media1.cab' EmbedCab='yes' DiskPrompt='CD-ROM #1'/>
+        <Property Id='DiskPrompt' Value='mars_raw_utils Installation'/>
+
+        <Directory Id='TARGETDIR' Name='SourceDir'>
+            <Directory Id="ProgramMenuFolder">
+                <Directory Id="ApplicationProgramsFolder" Name="Mars Raw Utils"/>
+            </Directory>
+            <Directory Id='ProgramFiles64Folder' Name='PFiles'>
+                <Directory Id='APPLICATIONFOLDER' Name='mars_raw_utils'>
+                    <!--
+                      Disabling the license sidecar file in the installer is a two step process:
+
+                      1. Comment out or remove the `Component` tag along with its contents.
+                      2. Comment out or remove the `ComponentRef` tag with the "License" Id
+                         attribute value further down in this file.
+                    -->
+                    <Component Id='License' Guid='*'>
+                        <File Id='LicenseFile'
+                            Name='License.rtf'
+                            DiskId='1'
+                            Source='wix/License.rtf'
+                            KeyPath='yes'/>
+                    </Component>
+                    
+                    <Directory Id='Data' Name='data'>
+
+                        <Component Id='caldata0' Guid='*'>
+                            <File
+                                Id='data0'
+                                Name='FLAT_MD_0_RGB_V1.jpg'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/FLAT_MD_0_RGB_V1.jpg'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata1' Guid='*'>
+                            <File
+                                Id='data1'
+                                Name='FLAT_ML_filter0_0-rjcal.jpg'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/FLAT_ML_filter0_0-rjcal.jpg'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata2' Guid='*'>
+                            <File
+                                Id='data2'
+                                Name='FLAT_MR_filter0_0-rjcal.jpg'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/FLAT_MR_filter0_0-rjcal.jpg'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata3' Guid='*'>
+                            <File
+                                Id='data3'
+                                Name='L0_-motorcount-_cont_v1.jpg'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/L0_-motorcount-_cont_v1.jpg'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata4' Guid='*'>
+                            <File
+                                Id='data4'
+                                Name='L0_0000_cont_v1.jpg'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/L0_0000_cont_v1.jpg'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata5' Guid='*'>
+                            <File
+                                Id='data5'
+                                Name='L0_2448_cont_v1.jpg'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/L0_2448_cont_v1.jpg'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata6' Guid='*'>
+                            <File
+                                Id='data6'
+                                Name='L0_3834_cont_v1.jpg'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/L0_3834_cont_v1.jpg'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata7' Guid='*'>
+                            <File
+                                Id='data7'
+                                Name='L0_5196_cont_v1.jpg'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/L0_5196_cont_v1.jpg'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata8' Guid='*'>
+                            <File
+                                Id='data8'
+                                Name='L0_6720_cont_v1.jpg'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/L0_6720_cont_v1.jpg'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata9' Guid='*'>
+                            <File
+                                Id='data9'
+                                Name='L0_8652_cont_v1.jpg'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/L0_8652_cont_v1.jpg'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata10' Guid='*'>
+                            <File
+                                Id='data10'
+                                Name='L0_9600_cont_v1.jpg'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/L0_9600_cont_v1.jpg'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata11' Guid='*'>
+                            <File
+                                Id='data11'
+                                Name='M20_FLAT_SN_5001.jpg'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/M20_FLAT_SN_5001.jpg'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata12' Guid='*'>
+                            <File
+                                Id='data12'
+                                Name='M20_HELI_NAV_FLAT_Sol76_V1.jpg'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/M20_HELI_NAV_FLAT_Sol76_V1.jpg'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata13' Guid='*'>
+                            <File
+                                Id='data13'
+                                Name='M20_HELI_RTE_FLAT_V3.png'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/M20_HELI_RTE_FLAT_V3.png'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata14' Guid='*'>
+                            <File
+                                Id='data14'
+                                Name='M20_MCZ_LEFT_INPAINT_MASK_V1.png'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/M20_MCZ_LEFT_INPAINT_MASK_V1.png'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata15' Guid='*'>
+                            <File
+                                Id='data15'
+                                Name='M20_MCZ_RIGHT_INPAINT_MASK_V1.png'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/M20_MCZ_RIGHT_INPAINT_MASK_V1.png'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata16' Guid='*'>
+                            <File
+                                Id='data16'
+                                Name='M20_RMI_PREFLIGHT_FOD_V1.jpg'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/M20_RMI_PREFLIGHT_FOD_V1.jpg'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata17' Guid='*'>
+                            <File
+                                Id='data17'
+                                Name='M20_SCAM_MASK_Sol1_V1.png'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/M20_SCAM_MASK_Sol1_V1.png'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata18' Guid='*'>
+                            <File
+                                Id='data18'
+                                Name='M20_WATSON_FLAT_V0.png'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/M20_WATSON_FLAT_V0.png'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata19' Guid='*'>
+                            <File
+                                Id='data19'
+                                Name='M20_WATSON_INPAINT_MASK_V1.png'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/M20_WATSON_INPAINT_MASK_V1.png'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata20' Guid='*'>
+                            <File
+                                Id='data20'
+                                Name='M20_WATSON_PREFLIGHT_FLAT_RGB_FOCUS_11958_V1.jpg'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/M20_WATSON_PREFLIGHT_FLAT_RGB_FOCUS_11958_V1.jpg'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata21' Guid='*'>
+                            <File
+                                Id='data21'
+                                Name='MSL_CCAM_FLAT_Sol32_V1.png'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/MSL_CCAM_FLAT_Sol32_V1.png'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata22' Guid='*'>
+                            <File
+                                Id='data22'
+                                Name='MSL_CCAM_MASK_Sol3122_V2.png'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/MSL_CCAM_MASK_Sol3122_V2.png'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata23' Guid='*'>
+                            <File
+                                Id='data23'
+                                Name='MSL_FLB_FLAT_V1.png'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/MSL_FLB_FLAT_V1.png'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata24' Guid='*'>
+                            <File
+                                Id='data24'
+                                Name='MSL_FRB_FLAT_V1.png'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/MSL_FRB_FLAT_V1.png'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata25' Guid='*'>
+                            <File
+                                Id='data25'
+                                Name='MSL_MAHLI_FLAT_Sol2904_V1.png'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/MSL_MAHLI_FLAT_Sol2904_V1.png'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata26' Guid='*'>
+                            <File
+                                Id='data26'
+                                Name='MSL_MAHLI_INPAINT_Sol2904_V1.png'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/MSL_MAHLI_INPAINT_Sol2904_V1.png'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata27' Guid='*'>
+                            <File
+                                Id='data27'
+                                Name='MSL_MCAM_LEFT_INPAINT_Sol3082_V1.png'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/MSL_MCAM_LEFT_INPAINT_Sol3082_V1.png'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata28' Guid='*'>
+                            <File
+                                Id='data28'
+                                Name='MSL_MCAM_RIGHT_INPAINT_Sol3101_V1.png'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/MSL_MCAM_RIGHT_INPAINT_Sol3101_V1.png'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata29' Guid='*'>
+                            <File
+                                Id='data29'
+                                Name='MSL_NLB_FLAT_V1.png'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/MSL_NLB_FLAT_V1.png'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata30' Guid='*'>
+                            <File
+                                Id='data30'
+                                Name='MSL_NRB_FLAT_V1.png'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/MSL_NRB_FLAT_V1.png'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata31' Guid='*'>
+                            <File
+                                Id='data31'
+                                Name='MSL_NRB_INPAINT_Sol3052_V1.png'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/MSL_NRB_INPAINT_Sol3052_V1.png'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata32' Guid='*'>
+                            <File
+                                Id='data32'
+                                Name='MSL_RLB_FLAT_V1.png'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/MSL_RLB_FLAT_V1.png'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata33' Guid='*'>
+                            <File
+                                Id='data33'
+                                Name='MSL_RRB_FLAT_V1.png'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/MSL_RRB_FLAT_V1.png'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata34' Guid='*'>
+                            <File
+                                Id='data34'
+                                Name='NSYT_FLAT_SN_0203.jpg'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/NSYT_FLAT_SN_0203.jpg'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata35' Guid='*'>
+                            <File
+                                Id='data35'
+                                Name='NSYT_FLAT_SN_0210.jpg'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/NSYT_FLAT_SN_0210.jpg'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata36' Guid='*'>
+                            <File
+                                Id='data36'
+                                Name='R0_-motorcount-_cont_v1.jpg'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/R0_-motorcount-_cont_v1.jpg'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata37' Guid='*'>
+                            <File
+                                Id='data37'
+                                Name='R0_0000_cont_v1.jpg'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/R0_0000_cont_v1.jpg'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata38' Guid='*'>
+                            <File
+                                Id='data38'
+                                Name='R0_2448_cont_v1.jpg'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/R0_2448_cont_v1.jpg'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata39' Guid='*'>
+                            <File
+                                Id='data39'
+                                Name='R0_3834_cont_v1.jpg'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/R0_3834_cont_v1.jpg'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata40' Guid='*'>
+                            <File
+                                Id='data40'
+                                Name='R0_5196_cont_v1.jpg'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/R0_5196_cont_v1.jpg'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata41' Guid='*'>
+                            <File
+                                Id='data41'
+                                Name='R0_6720_cont_v1.jpg'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/R0_6720_cont_v1.jpg'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata42' Guid='*'>
+                            <File
+                                Id='data42'
+                                Name='R0_8652_cont_v1.jpg'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/R0_8652_cont_v1.jpg'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata43' Guid='*'>
+                            <File
+                                Id='data43'
+                                Name='R0_9600_cont_v1.jpg'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/R0_9600_cont_v1.jpg'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata44' Guid='*'>
+                            <File
+                                Id='data44'
+                                Name='caldata.toml'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/caldata.toml'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata45' Guid='*'>
+                            <File
+                                Id='data45'
+                                Name='m20_watson_bay.toml'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/m20_watson_bay.toml'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata46' Guid='*'>
+                            <File
+                                Id='data46'
+                                Name='m20_watson_ilt.toml'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/m20_watson_ilt.toml'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata47' Guid='*'>
+                            <File
+                                Id='data47'
+                                Name='m20_watson_rad.toml'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/m20_watson_rad.toml'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata48' Guid='*'>
+                            <File
+                                Id='data48'
+                                Name='m20_zcam_bay.toml'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/m20_zcam_bay.toml'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata49' Guid='*'>
+                            <File
+                                Id='data49'
+                                Name='m20_zcam_cb2.toml'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/m20_zcam_cb2.toml'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata50' Guid='*'>
+                            <File
+                                Id='data50'
+                                Name='m20_zcam_cwb.toml'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/m20_zcam_cwb.toml'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata51' Guid='*'>
+                            <File
+                                Id='data51'
+                                Name='m20_zcam_ilt.toml'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/m20_zcam_ilt.toml'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata52' Guid='*'>
+                            <File
+                                Id='data52'
+                                Name='m20_zcam_rad.toml'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/m20_zcam_rad.toml'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata53' Guid='*'>
+                            <File
+                                Id='data53'
+                                Name='meda_rad_flat_padded.jpg'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/meda_rad_flat_padded.jpg'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata54' Guid='*'>
+                            <File
+                                Id='data54'
+                                Name='msl_mahli_bay.toml'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/msl_mahli_bay.toml'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata55' Guid='*'>
+                            <File
+                                Id='data55'
+                                Name='msl_mahli_cwb.toml'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/msl_mahli_cwb.toml'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata56' Guid='*'>
+                            <File
+                                Id='data56'
+                                Name='msl_mahli_ilt.toml'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/msl_mahli_ilt.toml'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata57' Guid='*'>
+                            <File
+                                Id='data57'
+                                Name='msl_mahli_rad.toml'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/msl_mahli_rad.toml'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata58' Guid='*'>
+                            <File
+                                Id='data58'
+                                Name='msl_mcam_bay.toml'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/msl_mcam_bay.toml'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata59' Guid='*'>
+                            <File
+                                Id='data59'
+                                Name='msl_mcam_ilt.toml'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/msl_mcam_ilt.toml'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata60' Guid='*'>
+                            <File
+                                Id='data60'
+                                Name='msl_mcam_rad.toml'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/msl_mcam_rad.toml'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata61' Guid='*'>
+                            <File
+                                Id='data61'
+                                Name='m20_hrte_rad.toml'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/m20_hrte_rad.toml'
+                                KeyPath='yes'/>
+                        </Component>
+
+                        <Component Id='caldata67' Guid='*'>
+                            <File
+                                Id='data67'
+                                Name='FM103_flat_rgb_bias_mask_-scalefactor-.jpg'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/FM103_flat_rgb_bias_mask_-scalefactor-.jpg'
+                                KeyPath='yes'/>
+                        </Component>
+
+                        <Component Id='caldata68' Guid='*'>
+                            <File
+                                Id='data68'
+                                Name='FM103_mask_-scalefactor-.jpg'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/FM103_mask_-scalefactor-.jpg'
+                                KeyPath='yes'/>
+                        </Component>
+
+                        <Component Id='caldata69' Guid='*'>
+                            <File
+                                Id='data69'
+                                Name='FM105_flat_rgb_bias_-scalefactor-.jpg'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/FM105_flat_rgb_bias_-scalefactor-.jpg'
+                                KeyPath='yes'/>
+                        </Component>
+
+                        <Component Id='caldata70' Guid='*'>
+                            <File
+                                Id='data70'
+                                Name='FM108_flat_rgb_bias_-scalefactor-.jpg'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/FM108_flat_rgb_bias_-scalefactor-.jpg'
+                                KeyPath='yes'/>
+                        </Component>
+
+                        <Component Id='caldata71' Guid='*'>
+                            <File
+                                Id='data71'
+                                Name='FM110_flat_rgb_bias_-scalefactor-.jpg'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/FM110_flat_rgb_bias_-scalefactor-.jpg'
+                                KeyPath='yes'/>
+                        </Component>
+
+                        <Component Id='caldata72' Guid='*'>
+                            <File
+                                Id='data72'
+                                Name='FM111_flat_rgb_bias_-scalefactor-.jpg'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/FM111_flat_rgb_bias_-scalefactor-.jpg'
+                                KeyPath='yes'/>
+                        </Component>
+
+                        <Component Id='caldata73' Guid='*'>
+                            <File
+                                Id='data73'
+                                Name='msl_mcam_dcc.toml'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/msl_mcam_dcc.toml'
+                                KeyPath='yes'/>
+                        </Component>
+
+                        <Component Id='caldata74' Guid='*'>
+                            <File
+                                Id='data74'
+                                Name='msl_mahli_dcc.toml'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/msl_mahli_dcc.toml'
+                                KeyPath='yes'/>
+                        </Component>
+
+                        <Component Id='caldata75' Guid='*'>
+                            <File
+                                Id='data75'
+                                Name='m20_cachecam_ilt.toml'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/m20_cachecam_ilt.toml'
+                                KeyPath='yes'/>
+                        </Component>
+
+                        <Component Id='caldata76' Guid='*'>
+                            <File
+                                Id='data76'
+                                Name='m20_cachecam_rad.toml'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/m20_cachecam_rad.toml'
+                                KeyPath='yes'/>
+                        </Component>
+
+                        <Component Id='caldata77' Guid='*'>
+                            <File
+                                Id='data77'
+                                Name='m20_watson_dcc.toml'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/m20_watson_dcc.toml'
+                                KeyPath='yes'/>
+                        </Component>
+
+                        <Component Id='caldata78' Guid='*'>
+                            <File
+                                Id='data78'
+                                Name='m20_zcam_dcc.toml'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/m20_zcam_dcc.toml'
+                                KeyPath='yes'/>
+                        </Component>
+
+                        <Component Id='caldata79' Guid='*'>
+                            <File
+                                Id='data79'
+                                Name='m20_ncam_rad.toml'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/m20_ncam_rad.toml'
+                                KeyPath='yes'/>
+                        </Component>
+
+                        <Component Id='caldata80' Guid='*'>
+                            <File
+                                Id='data80'
+                                Name='m20_ncam_dcc.toml'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/m20_ncam_dcc.toml'
+                                KeyPath='yes'/>
+                        </Component>
+
+                        <Component Id='caldata81' Guid='*'>
+                            <File
+                                Id='data81'
+                                Name='m20_ncam_mcz.toml'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/m20_ncam_mcz.toml'
+                                KeyPath='yes'/>
+                        </Component>
+
+                        <Component Id='caldata82' Guid='*'>
+                            <File
+                                Id='data82'
+                                Name='m20_scam_bay.toml'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/m20_scam_bay.toml'
+                                KeyPath='yes'/>
+                        </Component>
+
+                        <Component Id='caldata83' Guid='*'>
+                            <File
+                                Id='data83'
+                                Name='m20_scam_ilt.toml'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/m20_scam_ilt.toml'
+                                KeyPath='yes'/>
+                        </Component>
+
+                        <Component Id='caldata84' Guid='*'>
+                            <File
+                                Id='data84'
+                                Name='m20_scam_rad.toml'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/m20_scam_rad.toml'
+                                KeyPath='yes'/>
+                        </Component>
+
+                        <Component Id='caldata85' Guid='*'>
+                            <File
+                                Id='data85'
+                                Name='m20_scam_dcc.toml'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/m20_scam_dcc.toml'
+                                KeyPath='yes'/>
+                        </Component>
+
+                        <Component Id='caldata86' Guid='*'>
+                            <File
+                                Id='data86'
+                                Name='FM103_flat_rgb_bias_mask_sf1.jpg'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/FM103_flat_rgb_bias_mask_sf1.jpg'
+                                KeyPath='yes'/>
+                        </Component>
+
+                        <Component Id='caldata87' Guid='*'>
+                            <File
+                                Id='data87'
+                                Name='FM103_flat_rgb_bias_mask_sf2.jpg'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/FM103_flat_rgb_bias_mask_sf2.jpg'
+                                KeyPath='yes'/>
+                        </Component>
+
+                        <Component Id='caldata88' Guid='*'>
+                            <File
+                                Id='data88'
+                                Name='FM103_flat_rgb_bias_mask_sf4.jpg'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/FM103_flat_rgb_bias_mask_sf4.jpg'
+                                KeyPath='yes'/>
+                        </Component>
+
+                        <Component Id='caldata89' Guid='*'>
+                            <File
+                                Id='data89'
+                                Name='FM103_mask_sf1.jpg'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/FM103_mask_sf1.jpg'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata90' Guid='*'>
+                            <File
+                                Id='data90'
+                                Name='FM103_mask_sf2.jpg'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/FM103_mask_sf2.jpg'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata91' Guid='*'>
+                            <File
+                                Id='data91'
+                                Name='FM103_mask_sf4.jpg'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/FM103_mask_sf4.jpg'
+                                KeyPath='yes'/>
+                        </Component>
+
+                        <Component Id='caldata92' Guid='*'>
+                            <File
+                                Id='data92'
+                                Name='FM105_flat_rgb_bias_sf1.jpg'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/FM105_flat_rgb_bias_sf1.jpg'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata93' Guid='*'>
+                            <File
+                                Id='data93'
+                                Name='FM105_flat_rgb_bias_sf2.jpg'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/FM105_flat_rgb_bias_sf2.jpg'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata94' Guid='*'>
+                            <File
+                                Id='data94'
+                                Name='FM105_flat_rgb_bias_sf4.jpg'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/FM105_flat_rgb_bias_sf4.jpg'
+                                KeyPath='yes'/>
+                        </Component>
+
+                        <Component Id='caldata95' Guid='*'>
+                            <File
+                                Id='data95'
+                                Name='FM108_flat_rgb_bias_sf1.jpg'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/FM108_flat_rgb_bias_sf1.jpg'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata96' Guid='*'>
+                            <File
+                                Id='data96'
+                                Name='FM108_flat_rgb_bias_sf2.jpg'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/FM108_flat_rgb_bias_sf2.jpg'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata97' Guid='*'>
+                            <File
+                                Id='data97'
+                                Name='FM108_flat_rgb_bias_sf4.jpg'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/FM108_flat_rgb_bias_sf4.jpg'
+                                KeyPath='yes'/>
+                        </Component>
+
+                        <Component Id='caldata98' Guid='*'>
+                            <File
+                                Id='data98'
+                                Name='FM110_flat_rgb_bias_sf1.jpg'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/FM110_flat_rgb_bias_sf1.jpg'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata99' Guid='*'>
+                            <File
+                                Id='data99'
+                                Name='FM110_flat_rgb_bias_sf2.jpg'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/FM110_flat_rgb_bias_sf2.jpg'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata100' Guid='*'>
+                            <File
+                                Id='data100'
+                                Name='FM110_flat_rgb_bias_sf4.jpg'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/FM110_flat_rgb_bias_sf4.jpg'
+                                KeyPath='yes'/>
+                        </Component>
+
+                        <Component Id='caldata101' Guid='*'>
+                            <File
+                                Id='data101'
+                                Name='FM111_flat_rgb_bias_sf1.jpg'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/FM111_flat_rgb_bias_sf1.jpg'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata102' Guid='*'>
+                            <File
+                                Id='data102'
+                                Name='FM111_flat_rgb_bias_sf2.jpg'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/FM111_flat_rgb_bias_sf2.jpg'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata103' Guid='*'>
+                            <File
+                                Id='data103'
+                                Name='FM111_flat_rgb_bias_sf4.jpg'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/FM111_flat_rgb_bias_sf4.jpg'
+                                KeyPath='yes'/>
+                        </Component>
+
+                        <Component Id='caldata104' Guid='*'>
+                            <File
+                                Id='data104'
+                                Name='m20_zcam_drcx.toml'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/m20_zcam_drcx.toml'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata105' Guid='*'>
+                            <File
+                                Id='data105'
+                                Name='msl_mcam_drcx.toml'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/msl_mcam_drcx.toml'
+                                KeyPath='yes'/>
+                        </Component>
+
+                        <Component Id='caldata106' Guid='*'>
+                            <File
+                                Id='data106'
+                                Name='msl_mahli_drcx.toml'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/msl_mahli_drcx.toml'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata107' Guid='*'>
+                            <File
+                                Id='data107'
+                                Name='msl_mahli_drxx.toml'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/msl_mahli_drxx.toml'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata108' Guid='*'>
+                            <File
+                                Id='data108'
+                                Name='msl_mcam_drxx.toml'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/msl_mcam_drxx.toml'
+                                KeyPath='yes'/>
+                        </Component>
+
+                        <Component Id='caldata109' Guid='*'>
+                            <File
+                                Id='data109'
+                                Name='M20_NAV_LEFT_SF1_MASK_V1.png'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/M20_NAV_LEFT_SF1_MASK_V1.png'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata110' Guid='*'>
+                            <File
+                                Id='data110'
+                                Name='M20_NAV_RIGHT_SF1_MASK_V1.png'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/M20_NAV_RIGHT_SF1_MASK_V1.png'
+                                KeyPath='yes'/>
+                        </Component>
+
+                        <Component Id='caldata111' Guid='*'>
+                            <File
+                                Id='data111'
+                                Name='PSY_CAM-A_INPAINT_MASK_v1.png'
+                                DiskId='1'
+                                Source='mars-raw-utils-data/caldata/PSY_CAM-A_INPAINT_MASK_v1.png'
+                                KeyPath='yes'/>
+                        </Component>
+
+                        <Directory Id='msl' Name='msl'>
+                            <Directory Id='mslilut' Name='ilut'>
+                                <Component Id='caldata62' Guid='*'>
+                                    <File
+                                        Id='data62'
+                                        Name='DECOMPAND0.TXT'
+                                        DiskId='1'
+                                        Source='mars-raw-utils-data/caldata/msl/ilut/DECOMPAND0.TXT'
+                                        KeyPath='yes'/>
+                                </Component>
+                            </Directory>
+                        </Directory>
+
+                        <Directory Id='m20' Name='m20'>
+                            <Directory Id='m20ilut' Name='ilut'>
+                                <Component Id='caldata63' Guid='*'>
+                                    <File
+                                        Id='data63'
+                                        Name='M20_MCZ_LUT2.txt'
+                                        DiskId='1'
+                                        Source='mars-raw-utils-data/caldata/m20/ilut/M20_MCZ_LUT2.txt'
+                                        KeyPath='yes'/>
+                                </Component>
+
+                                <Component Id='caldata64' Guid='*'>
+                                    <File
+                                        Id='data64'
+                                        Name='M20_SI_LUT0.txt'
+                                        DiskId='1'
+                                        Source='mars-raw-utils-data/caldata/m20/ilut/M20_SI_LUT0.txt'
+                                        KeyPath='yes'/>
+                                </Component>
+
+                                <Component Id='caldata65' Guid='*'>
+                                    <File
+                                        Id='data65'
+                                        Name='M20_LUT2_v2a.txt'
+                                        DiskId='1'
+                                        Source='mars-raw-utils-data/caldata/m20/ilut/M20_LUT2_v2a.txt'
+                                        KeyPath='yes'/>
+                                </Component>
+                            </Directory>
+                        </Directory>
+
+                        <Directory Id='nsyt' Name='nsyt'>
+                            <Directory Id='nsytilut' Name='ilut'>
+                                <Component Id='caldata66' Guid='*'>
+                                    <File
+                                        Id='data66'
+                                        Name='NSYT_LUT0.txt'
+                                        DiskId='1'
+                                        Source='mars-raw-utils-data/caldata/nsyt/ilut/NSYT_LUT0.txt'
+                                        KeyPath='yes'/>
+                                </Component>
+                            </Directory>
+                        </Directory>
+
+                    </Directory>
+
+                    <Directory Id='Bin' Name='bin'>
+                        
+                        <Component Id='mrumainbinary' Guid='*'>
+                            <File
+                                Id='exe9'
+                                Name='mru.exe'
+                                DiskId='1'
+                                Source='$(var.CargoTargetBinDir)/mru.exe'
+                                KeyPath='yes'/>
+                        </Component>
+                    </Directory>
+                </Directory>
+            </Directory>
+        </Directory>
+
+        <DirectoryRef Id="ApplicationProgramsFolder">
+            <Component Id="ApplicationShortcut" Guid="d2605572-c281-41ee-9016-be6c540e22a1">
+                <Shortcut Id="ApplicationStartMenuShortcut" 
+                    Name="Mars Raw Utils (CLI)" 
+                    Description="Command Line Interface"
+                    Target="[SystemFolder]CMD.exe"
+                    Arguments='/K set "PATH=%PATH%;[Bin]"'
+                    WorkingDirectory="PersonalFolder"/>
+                <Shortcut Id="UninstallProduct"             
+                    Name="Uninstall Mars Raw Utils"
+                    Target="[SystemFolder]msiexec.exe"
+                    Arguments="/x [ProductCode]"
+                    Description="Uninstalls Mars Raw Utils" />  
+                
+                <File Id="HomepageUrl" Name="Project Homepage on GitHub.url" DiskId="1"
+                    Source="wix/Homepage.url"/>
+                <RemoveFolder Id="ApplicationProgramsFolder" On="uninstall"/>
+                <RegistryValue Root="HKCU" Key="Software\Apoapsys\MarsRawUtils" Name="installed" Type="integer" Value="1" KeyPath="yes"/>
+           </Component>
+        </DirectoryRef>
+
+        <Feature
+            Id='Binaries'
+            Title='Application'
+            Description='Installs all binaries and the license.'
+            Level='1'
+            ConfigurableDirectory='APPLICATIONFOLDER'
+            Absent='disallow'>
+            <!--
+              Comment out or remove the following `ComponentRef` tag to remove
+              the license sidecar file from the installer.
+            -->
+            <ComponentRef Id='License'/>
+            <ComponentRef Id="ApplicationShortcut" />
+            <ComponentRef Id='mrumainbinary'/>
+            
+            <ComponentRef Id='caldata0'/>
+            <ComponentRef Id='caldata1'/>
+            <ComponentRef Id='caldata2'/>
+            <ComponentRef Id='caldata3'/>
+            <ComponentRef Id='caldata4'/>
+            <ComponentRef Id='caldata5'/>
+            <ComponentRef Id='caldata6'/>
+            <ComponentRef Id='caldata7'/>
+            <ComponentRef Id='caldata8'/>
+            <ComponentRef Id='caldata9'/>
+            <ComponentRef Id='caldata10'/>
+            <ComponentRef Id='caldata11'/>
+            <ComponentRef Id='caldata12'/>
+            <ComponentRef Id='caldata13'/>
+            <ComponentRef Id='caldata14'/>
+            <ComponentRef Id='caldata15'/>
+            <ComponentRef Id='caldata16'/>
+            <ComponentRef Id='caldata17'/>
+            <ComponentRef Id='caldata18'/>
+            <ComponentRef Id='caldata19'/>
+            <ComponentRef Id='caldata20'/>
+            <ComponentRef Id='caldata21'/>
+            <ComponentRef Id='caldata22'/>
+            <ComponentRef Id='caldata23'/>
+            <ComponentRef Id='caldata24'/>
+            <ComponentRef Id='caldata25'/>
+            <ComponentRef Id='caldata26'/>
+            <ComponentRef Id='caldata27'/>
+            <ComponentRef Id='caldata28'/>
+            <ComponentRef Id='caldata29'/>
+            <ComponentRef Id='caldata30'/>
+            <ComponentRef Id='caldata31'/>
+            <ComponentRef Id='caldata32'/>
+            <ComponentRef Id='caldata33'/>
+            <ComponentRef Id='caldata34'/>
+            <ComponentRef Id='caldata35'/>
+            <ComponentRef Id='caldata36'/>
+            <ComponentRef Id='caldata37'/>
+            <ComponentRef Id='caldata38'/>
+            <ComponentRef Id='caldata39'/>
+            <ComponentRef Id='caldata40'/>
+            <ComponentRef Id='caldata41'/>
+            <ComponentRef Id='caldata42'/>
+            <ComponentRef Id='caldata43'/>
+            <ComponentRef Id='caldata44'/>
+            <ComponentRef Id='caldata45'/>
+            <ComponentRef Id='caldata46'/>
+            <ComponentRef Id='caldata47'/>
+            <ComponentRef Id='caldata48'/>
+            <ComponentRef Id='caldata49'/>
+            <ComponentRef Id='caldata50'/>
+            <ComponentRef Id='caldata51'/>
+            <ComponentRef Id='caldata52'/>
+            <ComponentRef Id='caldata53'/>
+            <ComponentRef Id='caldata54'/>
+            <ComponentRef Id='caldata55'/>
+            <ComponentRef Id='caldata56'/>
+            <ComponentRef Id='caldata57'/>
+            <ComponentRef Id='caldata58'/>
+            <ComponentRef Id='caldata59'/>
+            <ComponentRef Id='caldata60'/>
+            <ComponentRef Id='caldata61'/>
+            <ComponentRef Id='caldata62'/>
+            <ComponentRef Id='caldata63'/>
+            <ComponentRef Id='caldata64'/>
+            <ComponentRef Id='caldata65'/>
+            <ComponentRef Id='caldata66'/>
+            <ComponentRef Id='caldata67'/>
+            <ComponentRef Id='caldata68'/>
+            <ComponentRef Id='caldata69'/>
+            <ComponentRef Id='caldata70'/>
+            <ComponentRef Id='caldata71'/>
+            <ComponentRef Id='caldata72'/>
+            <ComponentRef Id='caldata73'/>
+            <ComponentRef Id='caldata74'/>
+            <ComponentRef Id='caldata75'/>
+            <ComponentRef Id='caldata76'/>
+            <ComponentRef Id='caldata77'/>
+            <ComponentRef Id='caldata78'/>
+            <ComponentRef Id='caldata79'/>
+            <ComponentRef Id='caldata80'/>
+            <ComponentRef Id='caldata81'/>
+            <ComponentRef Id='caldata82'/>
+            <ComponentRef Id='caldata83'/>
+            <ComponentRef Id='caldata84'/>
+            <ComponentRef Id='caldata85'/>
+            <ComponentRef Id='caldata86'/>
+            <ComponentRef Id='caldata87'/>
+            <ComponentRef Id='caldata88'/>
+            <ComponentRef Id='caldata89'/>
+            <ComponentRef Id='caldata90'/>
+            <ComponentRef Id='caldata91'/>
+            <ComponentRef Id='caldata92'/>
+            <ComponentRef Id='caldata93'/>
+            <ComponentRef Id='caldata94'/>
+            <ComponentRef Id='caldata95'/>
+            <ComponentRef Id='caldata96'/>
+            <ComponentRef Id='caldata97'/>
+            <ComponentRef Id='caldata98'/>
+            <ComponentRef Id='caldata99'/>
+            <ComponentRef Id='caldata100'/>
+            <ComponentRef Id='caldata101'/>
+            <ComponentRef Id='caldata102'/>
+            <ComponentRef Id='caldata103'/>
+            <ComponentRef Id='caldata104'/>
+            <ComponentRef Id='caldata105'/>
+            <ComponentRef Id='caldata106'/>
+            <ComponentRef Id='caldata107'/>
+            <ComponentRef Id='caldata108'/>
+            <ComponentRef Id='caldata109'/>
+            <ComponentRef Id='caldata110'/>
+            <ComponentRef Id='caldata111'/>
+            
+        </Feature>
+
+        <!--
+          Uncomment the following `Icon` and `Property` tags to change the product icon.
+
+          The product icon is the graphic that appears in the Add/Remove
+          Programs control panel for the application.
+        -->
+        <!--<Icon Id='ProductICO' SourceFile='wix\Product.ico'/>-->
+        <!--<Property Id='ARPPRODUCTICON' Value='ProductICO' />-->
+
+        <Property Id='ARPHELPLINK' Value='https://github.com/kmgill/mars-raw-utils'/>
+        
+        <UIRef Id='WixUI_Minimal'/>
+
+        <!--
+          Disabling the EULA dialog in the installer requires commenting out
+          or removing the following `WixVariable` tag
+        -->
+
+        <!--
+          Uncomment the next `WixVaraible` tag to customize the installer's
+          Graphical User Interface (GUI) and add a custom banner image across
+          the top of each screen. See the WiX Toolset documentation for details
+          about customization.
+
+          The banner BMP dimensions are 493 x 58 pixels.
+        -->
+
+        <!--
+          Uncomment the next `WixVariable` tag to customize the installer's
+          Graphical User Interface (GUI) and add a custom image to the first
+          dialog, or screen. See the WiX Toolset documentation for details about
+          customization.
+
+          The dialog BMP dimensions are 493 x 312 pixels.
+        -->
+        <!---->
+
+    </Product>
+
+</Wix>

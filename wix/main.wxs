@@ -1039,10 +1039,31 @@
                                 KeyPath='yes'/>
                         </Component>
 
+                        <Component Id='caldata109' Guid='*'>
+                            <File
+                                Id='data109'
+                                Name='M20_NAV_LEFT_SF1_MASK_V1.png'
+                                DiskId='1'
+                                Source='mars-raw-utils-data\caldata\M20_NAV_LEFT_SF1_MASK_V1.png'
+                                KeyPath='yes'/>
+                        </Component>
+                        <Component Id='caldata110' Guid='*'>
+                            <File
+                                Id='data110'
+                                Name='M20_NAV_RIGHT_SF1_MASK_V1.png'
+                                DiskId='1'
+                                Source='mars-raw-utils-data\caldata\M20_NAV_RIGHT_SF1_MASK_V1.png'
+                                KeyPath='yes'/>
+                        </Component>
 
-
-
-
+                        <Component Id='caldata111' Guid='*'>
+                            <File
+                                Id='data111'
+                                Name='PSY_CAM-A_INPAINT_MASK_v1.png'
+                                DiskId='1'
+                                Source='mars-raw-utils-data\caldata\PSY_CAM-A_INPAINT_MASK_v1.png'
+                                KeyPath='yes'/>
+                        </Component>
 
                         <Directory Id='msl' Name='msl'>
                             <Directory Id='mslilut' Name='ilut'>
@@ -1275,7 +1296,9 @@
             <ComponentRef Id='caldata106'/>
             <ComponentRef Id='caldata107'/>
             <ComponentRef Id='caldata108'/>
-
+            <ComponentRef Id='caldata109'/>
+            <ComponentRef Id='caldata110'/>
+            <ComponentRef Id='caldata111'/>
             <Feature
                 Id='Environment'
                 Title='PATH Environment Variable'

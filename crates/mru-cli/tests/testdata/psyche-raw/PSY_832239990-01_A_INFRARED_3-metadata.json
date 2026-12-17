@@ -1,0 +1,44 @@
+{
+  "flight_mission": "Psyche",
+  "processing": {
+    "decompand": false,
+    "debayer": false,
+    "flatfield": false,
+    "radiometric": false,
+    "inpaint": false,
+    "cropped": false,
+    "linearized": false,
+    "history": []
+  },
+  "image": {
+    "link": "/images/psyche/images/0407_0832241291-0539327-1.png",
+    "credit": "NASA/JPL-Caltech/ASU",
+    "imageid": "0407_0832241291-0539327-1",
+    "caption": "",
+    "date_taken_utc": "2026-05-18T21:19:45.738+00:00",
+    "date_received": "2026-05-16T21:45:14.559+00:00",
+    "remote_image_url": "/images/psyche/images/0407_0832241291-0539327-1.png",
+    "created_at": "2026-05-19T06:19:21.110+00:00",
+    "updated_at": "2026-05-19T06:19:21.110+00:00",
+    "derived_filename": "PSY_832239990-01_A_INFRARED_3.png"
+  },
+  "mission": {
+    "Flight": {
+      "id": 6885,
+      "width": 1648,
+      "height": 1200,
+      "instrument": "A",
+      "camera_name": "Multispectral Imager Camera A",
+      "camera_title": "Imager A",
+      "filter": 7,
+      "filter_name": "Infrared 3",
+      "filter_wavelength": "943",
+      "target": null,
+      "distance": null,
+      "orbit_number": null,
+      "spacecraft_clock": 832239990.0078125,
+      "subframe_rect": null
+    }
+  },
+  "mosaic": null
+}
