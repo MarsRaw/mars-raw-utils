@@ -333,7 +333,7 @@ fn load_lut(instrument: Instrument) -> Result<Option<LookUpTable>> {
 /// # Example:
 ///
 /// ```
-/// use crate::{
+/// use mru::{
 ///     basic_calibrator,
 ///     calibrate::{AutoSubframe, InstrumentRequirements},
 ///     enums::Instrument,
