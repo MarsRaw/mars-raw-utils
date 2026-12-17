@@ -1,10 +1,8 @@
+use anyhow::{Result, anyhow};
 use clap::ValueEnum;
+use serde::{Deserialize, Serialize};
 use std::str::FromStr;
 use std::{fmt, num::ParseIntError};
-
-use serde::{Deserialize, Serialize};
-
-use anyhow::Result;
 
 // Supported missions
 #[derive(Debug, Copy, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
@@ -194,6 +192,16 @@ impl DownsampleScale {
             Self::ScaleFactor2 => 2,
             Self::ScaleFactor4 => 4,
             Self::ScaleFactor8 => 8,
+        }
+    }
+
+    pub fn from_num(num: u32) -> Result<DownsampleScale> {
+        match num {
+            1 => Ok(DownsampleScale::ScaleFactor1),
+            2 => Ok(DownsampleScale::ScaleFactor2),
+            4 => Ok(DownsampleScale::ScaleFactor4),
+            8 => Ok(DownsampleScale::ScaleFactor8),
+            _ => Err(anyhow!("Invalid scale factor: {}", num)),
         }
     }
 }

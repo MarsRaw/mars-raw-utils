@@ -41,6 +41,7 @@ dateparser = { workspace = true }
 quick-xml = { workspace = true }
 inventory = { workspace = true }
 fast-math = { workspace = true }
+gensym = { workspace = true }
 
 [dev-dependencies]
 tempfile = "3.10"

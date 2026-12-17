@@ -488,3 +488,13 @@ pub fn get_calibration_file_for_instrument(
         Err(e) => Err(e),
     }
 }
+
+pub fn instrument_has_calibration_file_type(
+    instrument: enums::Instrument,
+    cal_file_type: enums::CalFileType,
+) -> bool {
+    match get_calibration_base_file_for_instrument(instrument, cal_file_type) {
+        Ok(file_name) => !file_name.is_empty(),
+        Err(_) => false,
+    }
+}
