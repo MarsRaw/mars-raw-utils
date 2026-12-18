@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/mru", "crates/mru-cli"]
 
 [workspace.package]
-version = "0.10.0"
+version = "0.11.0"
 edition = "2024"
 license = "MIT"
 authors = ["Kevin M. Gill <apoapsys@gmail.com>"]
