@@ -190,7 +190,7 @@ if [[ $generate_mosaics -eq 1  && `ls N[L,R]*NCAM0[2,3]??*assembled-rjcal-mcz.ti
     mru composite -i NR*NCAM[0,1][2,3]??*assembled-rjcal-mcz.tif -o $nav_right_mosaic
 
     # Create Red/Blue Anaglyph Mosaic
-    mru composite -i N[L,R]*NCAM[0,1][2,3]??*assembled-rjcal-mcz.tif -o $nav_anaglyph_mosaic -a
+    mru composite -i N[L,R]*NCAM[0,1][2,3]??*assembled-rjcal-mcz.tif -o $nav_anaglyph_mosaic -a -m
 
     # Create Left-eye Polar Stereographic Mosaic
     mru composite -i NL*NCAM[0,1][2,3]??*assembled-rjcal-mcz.tif -o $nav_polar_mosaic  -P ground-angle -p $polar_projection -z $polar_maximum_degrees_from_nadir
@@ -339,6 +339,7 @@ if [ $organize -eq 1 ]; then
         fi
 
         mv *MRUGNM_.tif mosaic 2> /dev/null
+        mv *MRUGNM_-metadata.json mosaic 2> /dev/null
     fi
 
     if [[ $generate_orrs -eq 1 && `ls *_ORR_.tif 2> /dev/null | wc -l ` -gt 0 ]]; then
