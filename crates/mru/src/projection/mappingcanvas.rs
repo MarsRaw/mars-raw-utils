@@ -52,13 +52,17 @@ pub trait MappingCanvas {
 type DynMappingCanvas = Box<dyn MappingCanvas>;
 
 pub fn project_file_to_canvas<Mc: MappingCanvas + ?Sized>(
+    options: &CompositeOptions,
     canvas: &mut Mc,
     input_file: &str,
     initial_origin: &Vector,
 ) -> Result<()> {
-    let is_mono = canvas.mono();
+    let inputs_are_mono = options.mono;
 
-    let img = match is_mono {
+    // Canvas will be mono if user requested mono but not anaglyph (anaglyph forces multichannel on cylindrical)
+    let canvas_is_mono = canvas.mono();
+
+    let img = match inputs_are_mono {
         true => MarsImage::open(input_file)?.to_grayscale()?,
         false => MarsImage::open(input_file)?,
     };
@@ -83,8 +87,12 @@ pub fn project_file_to_canvas<Mc: MappingCanvas + ?Sized>(
 
     input_model = input_model.scale(scale_factor as f64, scale_factor as f64);
 
-    let (band_0, band_1, band_2) = match is_mono {
-        true => (Some(img.image.get_band(0)), None, None),
+    let (band_0, band_1, band_2) = match inputs_are_mono {
+        true => (
+            Some(img.image.get_band(0)),
+            Some(img.image.get_band(0)),
+            Some(img.image.get_band(0)),
+        ),
         false => (
             Some(img.image.get_band(0)),
             Some(img.image.get_band(1)),
@@ -92,16 +100,12 @@ pub fn project_file_to_canvas<Mc: MappingCanvas + ?Sized>(
         ),
     };
 
-    // let band_0 = img.image.get_band(0);
-    // let band_1 = img.image.get_band(1);
-    // let band_2 = img.image.get_band(2);
-
     let origin_diff = input_model.c().subtract(initial_origin);
 
     let w = img.image.width;
     let h = img.image.height;
 
-    let default_point = match is_mono {
+    let default_point = match canvas_is_mono {
         true => Point::default(),
         false => Point::default_rgb(),
     };
@@ -113,7 +117,7 @@ pub fn project_file_to_canvas<Mc: MappingCanvas + ?Sized>(
     let mut bot_bool = vec![false; w];
 
     let reuse_point = |pt_list: &mut Vec<Point>, x: usize, y: usize, ls: &ImageCoordinate| {
-        if is_mono {
+        if canvas_is_mono {
             pt_list[x].reuse_mono(ls.sample, ls.line, band_0.unwrap().get(x, y) as f64);
         } else {
             pt_list[x].reuse_rgb(
@@ -141,18 +145,7 @@ pub fn project_file_to_canvas<Mc: MappingCanvas + ?Sized>(
             &origin_diff,
         )?;
 
-        bl_list[x] = ls
-            .map(|ls| {
-                reuse_point(pt_list, x, y, &ls)
-                // pt_list[x].reuse_rgb(
-                //     ls.sample,
-                //     ls.line,
-                //     band_0.get(x, y) as f64,
-                //     band_1.get(x, y) as f64,
-                //     band_2.get(x, y) as f64,
-                // )
-            })
-            .is_some();
+        bl_list[x] = ls.map(|ls| reuse_point(pt_list, x, y, &ls)).is_some();
         Ok(())
     };
 
@@ -226,7 +219,7 @@ fn project_files_to_canvas<Mc: MappingCanvas + ?Sized>(
     options
         .in_files
         .iter()
-        .try_for_each(|in_file| project_file_to_canvas(canvas, in_file, initial_origin))?;
+        .try_for_each(|in_file| project_file_to_canvas(options, canvas, in_file, initial_origin))?;
 
     Ok(canvas.final_image())
 }

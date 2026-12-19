@@ -438,6 +438,7 @@ impl MapCanvas {
         mono: bool,
         transparent: bool,
     ) -> MapCanvas {
+        // Polar doesn't do anaglyph, so we will allow mono if mono=true
         let canvas = match mono {
             true => Image::create_mono_masked(max_edge_length, max_edge_length, !transparent),
             false => Image::create_masked(max_edge_length, max_edge_length, !transparent),

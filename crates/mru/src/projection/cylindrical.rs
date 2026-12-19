@@ -306,9 +306,12 @@ impl MapCanvas {
         mono: bool,
         transparent: bool,
     ) -> MapCanvas {
-        let canvas = match mono {
-            true => Image::create_mono_masked(ctx.width, ctx.height, !transparent),
-            false => Image::create_masked(ctx.width, ctx.height, !transparent),
+        // We cannot do both mono *and* anaglyph as anaglyph *requires* the multichannels for the
+        // red/blue. So we will adopt the behavior that if the user wants mono and anaglyph, we will still
+        // to the canvas in multichannel, but still convert the inputs to mono.
+        let canvas = match (anaglyph, mono) {
+            (false, true) => Image::create_mono_masked(ctx.width, ctx.height, !transparent),
+            (_, _) => Image::create_masked(ctx.width, ctx.height, !transparent),
         };
 
         MapCanvas {
