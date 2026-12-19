@@ -9,14 +9,11 @@ basic_calibrator!(
     InstrumentRequirements {
         debayer: true,
         ilt: true,
-
-        apply_dct_coefficient_fix: false,
         dark_signal_correction: true,
         dsc_required_pixel_width: 1648,
         dark_reference_column_width: 15,
 
         force_auto_subframe: true,
-        auto_subframe: None,
         auto_subframe_determinate: auto_subframe_determinate!(|_, width, _| {
             if width == 1648 {
                 AutoSubframe {

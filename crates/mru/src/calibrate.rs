@@ -494,6 +494,12 @@ pub fn apply_basic_calibration_surface(
         255.0
     };
 
+    // Debayer if the image if grayscale and the calibration profile calls for it
+    if image_started_grayscale && requirements.debayer {
+        info!("Image appears to be grayscale, applying debayering...");
+        raw.debayer_with_method(cal_context.debayer_method);
+    }
+
     // Apply frame-transfer smear correction
     if (cal_context.desmear_epsilon - 0.0).abs() > f32::EPSILON {
         info!(
@@ -509,16 +515,10 @@ pub fn apply_basic_calibration_surface(
         raw.flatfield_with_flat(flat);
     }
 
-    // Apply inpainting
+    // // Apply inpainting
     if let Some(mask) = &inpaint_mask {
         info!("Inpainting...");
         raw.apply_inpaint_fix_with_mask(mask)?;
-    }
-
-    // Debayer if the image if grayscale and the calibration profile calls for it
-    if image_started_grayscale && requirements.debayer {
-        info!("Image appears to be grayscale, applying debayering...");
-        raw.debayer_with_method(cal_context.debayer_method);
     }
 
     info!("Applying color weights...");
