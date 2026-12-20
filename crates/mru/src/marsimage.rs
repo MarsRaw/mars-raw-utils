@@ -360,8 +360,8 @@ impl MarsImage {
     }
 
     // Resize image to an arbitrary size
-    pub fn resize_to(&mut self, to_width: usize, to_height: usize) {
-        self.resize_to_with_filter(to_width, to_height, ResizeFilter::Lanczos3);
+    pub fn resize_to(&mut self, to_width: usize, to_height: usize) -> Result<()> {
+        self.resize_to_with_filter(to_width, to_height, ResizeFilter::Lanczos3)
     }
 
     // Resize image to an arbitrary size
@@ -370,9 +370,9 @@ impl MarsImage {
         to_width: usize,
         to_height: usize,
         filter: ResizeFilter,
-    ) {
+    ) -> Result<()> {
         self.image
-            .resize_to_with_filter(to_width, to_height, filter);
+            .resize_to_with_filter(to_width, to_height, filter)
     }
 
     pub fn downsample(&self, factor: DownsampleScale) -> Result<MarsImage> {
@@ -392,7 +392,7 @@ impl MarsImage {
         let d_h = self.image.height / factor.scalar();
 
         let mut smaller = self.clone();
-        smaller.resize_to_with_filter(d_w, d_h, filter);
+        smaller.resize_to_with_filter(d_w, d_h, filter)?;
 
         let mut md = match smaller.metadata.as_surface() {
             Some(md) => md.clone(),

@@ -192,7 +192,7 @@ impl Calibration for M20EECam {
                         "Downscaling mask file to {}x{} (raw image dimensions: {}x{})",
                         d_w, d_h, raw.image.width, raw.image.height
                     );
-                    mask.resize_to_with_filter(d_w, d_h, sciimg::resize::ResizeFilter::Nearest);
+                    mask.resize_to_with_filter(d_w, d_h, sciimg::resize::ResizeFilter::Nearest)?;
                 }
 
                 if let Some(rect) = &subframe_rect {
