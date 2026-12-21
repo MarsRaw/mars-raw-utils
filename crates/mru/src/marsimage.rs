@@ -270,6 +270,7 @@ impl MarsImage {
 
     pub fn crop(&mut self, x: usize, y: usize, width: usize, height: usize) {
         self.image.crop(x, y, width, height);
+        self.metadata.processing.cropped = true;
     }
 
     pub fn flatfield(&mut self) {
