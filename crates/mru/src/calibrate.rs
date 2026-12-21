@@ -208,13 +208,22 @@ impl Default for AutoSubframe {
     }
 }
 
+// These "determinate" functions allow each instrument to inject custom or single-use code
+// into the calibrator. For example, MSL Mastcam is the only instrument that doesn't include
+// subframe_rect. By using `ExpectedSubframingDeterminate`, MastCam can inject subframing
+// based on custom logic and expected subframe dimensions. The determinate continues to
+// exist for MastCam and any future instrument which may require it, while reducing the overall
+// complexity of the calibrator by not including that code by default.
+
 pub type CalibrationOverrides = Option<Box<dyn Fn(&mut MarsImage) -> Result<()>>>;
 pub type AutoSubframeDeterminate = Option<Box<dyn Fn(Instrument, usize, usize) -> AutoSubframe>>;
 pub type ExpectedSubframingDeterminate =
     Option<Box<dyn Fn(Instrument, usize, usize) -> Result<SubframeDownsample>>>;
+pub type BiasDeterminate = Option<Box<dyn Fn(Instrument) -> Option<f32>>>;
 
 #[derive(Default)]
 pub struct InstrumentRequirements {
+    /// Allows for custom logic to be executed on a raw file before calibration commences.
     pub overrides_before: CalibrationOverrides,
 
     pub debayer: bool,
@@ -222,7 +231,8 @@ pub struct InstrumentRequirements {
 
     pub force_auto_subframe: bool,
     pub auto_subframe: Option<AutoSubframe>,
-    // If the requirements call for auto subframing, either we use the auto_subframe, or if that's None we can use a more dynamic determinate
+
+    /// If the requirements call for auto subframing, either we use the auto_subframe, or if that's None we can use a more dynamic determinate
     pub auto_subframe_determinate: AutoSubframeDeterminate,
 
     pub alpha_mask: bool,
@@ -233,8 +243,14 @@ pub struct InstrumentRequirements {
 
     pub apply_dct_coefficient_fix: bool,
     pub use_subframe_determinate_if_no_subframe_rect: bool,
+
+    /// Allows an instrument to guess the values for subframe_rect based on current dimensions
     pub expected_subframing_determinate: ExpectedSubframingDeterminate,
 
+    /// Allows an instrument(s) definition to provide a bias value based on the specific instrument
+    pub bias_determinate: BiasDeterminate,
+
+    /// Allows for custom logic to be executed on a raw file after calibration completes but before the file is saved out.
     pub overrides_after: CalibrationOverrides,
 }
 
@@ -249,6 +265,13 @@ fn load_flat(
     ) {
         let mut flat = flatfield::load_flat(instrument)?;
 
+        if scale_factor > 1 {
+            flat = flat.downsample_with_filter(
+                DownsampleScale::from_num(scale_factor)?,
+                sciimg::resize::ResizeFilter::Nearest,
+            )?
+        }
+
         if let Some(rect) = &subframe_rect {
             flat.crop(
                 (rect.start_sample - 1) / scale_factor as usize,
@@ -258,10 +281,6 @@ fn load_flat(
             );
 
             info!("Flat cropped to {}x{}", flat.image.width, flat.image.height);
-        }
-
-        if scale_factor > 1 {
-            flat = flat.downsample(DownsampleScale::from_num(scale_factor)?)?
         }
 
         Ok(Some(flat))
@@ -316,15 +335,30 @@ fn load_alpha_mask(
         )?
         .to_string();
 
-        let mut alpha_mask = load_image(alpha_mask_path)?.get_band(0).clone();
+        // TODO: Get rid of all the -scalefactor- stuff in the calibration files
+        let adjusted_file = alpha_mask_path.replace("-scalefactor-", "sf1");
+
+        let mut alpha_mask = load_image(adjusted_file)?;
+
+        if scale_factor > 1 {
+            info!("Applying downscale factor of {}", scale_factor);
+            let d_w = alpha_mask.width / scale_factor as usize;
+            let d_h = alpha_mask.height / scale_factor as usize;
+            info!(
+                "Downscaling mask file to {}x{} (raw image dimensions: {}x{})",
+                d_w, d_h, alpha_mask.width, alpha_mask.height
+            );
+
+            alpha_mask.resize_to_with_filter(d_w, d_h, sciimg::resize::ResizeFilter::Nearest)?;
+        }
 
         if let Some(rect) = &subframe_rect {
-            alpha_mask = alpha_mask.get_subframe(
+            alpha_mask.crop(
                 (rect.start_sample - 1) / scale_factor as usize,
                 (rect.start_line - 1) / scale_factor as usize,
                 rect.width / scale_factor as usize,
                 rect.height / scale_factor as usize,
-            )?;
+            );
 
             info!(
                 "Alpha mask cropped to {}x{}",
@@ -332,9 +366,7 @@ fn load_alpha_mask(
             );
         }
 
-        // TODO: Downsample
-
-        Ok(Some(alpha_mask))
+        Ok(Some(alpha_mask.get_band(0).to_owned()))
     } else {
         Ok(None)
     }
@@ -468,19 +500,9 @@ pub fn apply_basic_calibration_surface(
     if requirements.alpha_mask
         && let Some(alpha_mask) = &alpha_mask
     {
+        info!("Applying alpha mask...");
         raw.apply_alpha(alpha_mask);
         raw.image.set_using_alpha(true);
-    }
-
-    // Apply dark signal correction if the reference pixel columns are present.
-    if requirements.dark_signal_correction
-        && raw.image.width == requirements.dsc_required_pixel_width
-    {
-        info!(
-            "Applying Dark Signal Correction. Reference column is {}",
-            requirements.dark_reference_column_width
-        );
-        raw.dark_signal_correction_with_ref_cols(requirements.dark_reference_column_width);
     }
 
     // Apply LUT if a LUT is defined and the calibration profile calls for it
@@ -493,6 +515,25 @@ pub fn apply_basic_calibration_surface(
     } else {
         255.0
     };
+
+    if let Some(bias_determinate) = &requirements.bias_determinate {
+        let bias = bias_determinate(raw.instrument);
+        if let Some(bias) = bias {
+            info!("Applying Bias Subtraction of {}...", bias);
+            raw.image.apply_bias_subtraction(bias);
+        }
+    }
+
+    // Apply dark signal correction if the reference pixel columns are present.
+    if requirements.dark_signal_correction
+        && raw.image.width == requirements.dsc_required_pixel_width
+    {
+        info!(
+            "Applying Dark Signal Correction. Reference column is {}",
+            requirements.dark_reference_column_width
+        );
+        raw.dark_signal_correction_with_ref_cols(requirements.dark_reference_column_width);
+    }
 
     // Debayer if the image if grayscale and the calibration profile calls for it
     if image_started_grayscale && requirements.debayer {
@@ -689,6 +730,13 @@ macro_rules! auto_subframe_determinate {
 
 #[macro_export]
 macro_rules! expected_subframing_determinate {
+    ($closure:expr) => {
+        $crate::_calibrator_callback_option_box!($closure)
+    };
+}
+
+#[macro_export]
+macro_rules! bias_determinate {
     ($closure:expr) => {
         $crate::_calibrator_callback_option_box!($closure)
     };
