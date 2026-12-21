@@ -264,8 +264,8 @@ impl MarsImage {
         self.metadata.processing.flatfield = true;
     }
 
-    pub fn flatfield_with_flat(&mut self, flat: &MarsImage) {
-        self.apply_flat(&flat.image);
+    pub fn flatfield_with_flat(&mut self, flat: &Image) {
+        self.apply_flat(flat);
     }
 
     pub fn crop(&mut self, x: usize, y: usize, width: usize, height: usize) {

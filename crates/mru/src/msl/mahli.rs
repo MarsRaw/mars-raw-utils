@@ -73,7 +73,7 @@ impl Calibration for MslMahli {
             flat.image.crop(x, y, raw.image.width, raw.image.height);
         }
 
-        raw.flatfield_with_flat(&flat);
+        raw.flatfield_with_flat(&flat.image);
 
         if cal_context.hot_pixel_detection_threshold > 0.0 {
             vprintln!(

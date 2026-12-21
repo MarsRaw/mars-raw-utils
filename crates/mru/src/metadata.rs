@@ -129,6 +129,9 @@ pub struct SurfaceMetadata {
     pub mast_el: Option<f64>,
     pub sclk: Option<f64>,
 
+    pub focal_length: Option<f32>,
+    pub focus_mechanism_motor_count: Option<u16>,
+
     #[serde(default = "default_false")]
     pub thumbnail: bool,
 

@@ -6,8 +6,7 @@ use crate::{
     calibfile,
     calprofile::CalProfile,
     decompanding::{self, LookUpTable},
-    enums::{DownsampleScale, Instrument},
-    flatfield, inpaintmask,
+    enums::{CalFileType, Instrument},
     marsimage::MarsImage,
     memcache::load_image,
     metadata::{self, MissionMetadata, Subframe},
@@ -16,7 +15,7 @@ use crate::{
 };
 
 use anyhow::{Result, anyhow, bail};
-use sciimg::{color, imagebuffer::ImageBuffer, path};
+use sciimg::{color, image::Image, path, resize::ResizeFilter};
 use stump::CompleteStatus;
 
 pub struct CompleteContext {
@@ -208,6 +207,31 @@ impl Default for AutoSubframe {
     }
 }
 
+struct FilenameModifications {
+    modified_filename: String,
+    has_scalefactor_change: bool,
+
+    #[allow(unused)]
+    has_motorcount_change: bool,
+}
+
+fn apply_filename_substitutions(
+    scale_factor: u32,
+    focal_mechanism_motor_count: u16,
+    orig_filename: &str,
+) -> FilenameModifications {
+    FilenameModifications {
+        modified_filename: orig_filename
+            .replace("-scalefactor-", &format!("sf{}", scale_factor))
+            .replace(
+                "-motorcount-",
+                &format!("{:04}", focal_mechanism_motor_count),
+            ),
+        has_scalefactor_change: orig_filename.contains("-scalefactor-"),
+        has_motorcount_change: orig_filename.contains("-motorcount-"),
+    }
+}
+
 // These "determinate" functions allow each instrument to inject custom or single-use code
 // into the calibrator. For example, MSL Mastcam is the only instrument that doesn't include
 // subframe_rect. By using `ExpectedSubframingDeterminate`, MastCam can inject subframing
@@ -254,22 +278,33 @@ pub struct InstrumentRequirements {
     pub overrides_after: CalibrationOverrides,
 }
 
-fn load_flat(
+fn load_calibration_file(
     instrument: Instrument,
+    file_type: CalFileType,
     subframe_rect: &Option<Subframe>,
     scale_factor: u32,
-) -> Result<Option<MarsImage>> {
-    if calibfile::instrument_has_calibration_file_type(
-        instrument,
-        crate::enums::CalFileType::FlatField,
-    ) {
-        let mut flat = flatfield::load_flat(instrument)?;
+    focal_mechanism_motor_count: u16,
+    resize_filter: ResizeFilter,
+) -> Result<Option<Image>> {
+    if calibfile::instrument_has_calibration_file_type(instrument, file_type) {
+        let flat_path =
+            calibfile::get_calibration_file_for_instrument(instrument, file_type)?.to_string();
 
-        if scale_factor > 1 {
-            flat = flat.downsample_with_filter(
-                DownsampleScale::from_num(scale_factor)?,
-                sciimg::resize::ResizeFilter::Nearest,
-            )?
+        let modded_filename =
+            apply_filename_substitutions(scale_factor, focal_mechanism_motor_count, &flat_path);
+
+        let mut flat = load_image(&modded_filename.modified_filename)?;
+
+        if scale_factor > 1 && !modded_filename.has_scalefactor_change {
+            info!("Applying downscale factor of {}", scale_factor);
+            let d_w = flat.width / scale_factor as usize;
+            let d_h = flat.height / scale_factor as usize;
+            info!(
+                "Downscaling calibration file to {}x{} (raw image dimensions: {}x{})",
+                d_w, d_h, flat.width, flat.height
+            );
+
+            flat.resize_to_with_filter(d_w, d_h, resize_filter)?;
         }
 
         if let Some(rect) = &subframe_rect {
@@ -280,7 +315,7 @@ fn load_flat(
                 rect.height / scale_factor as usize,
             );
 
-            info!("Flat cropped to {}x{}", flat.image.width, flat.image.height);
+            info!("Calibration file cropped to {}x{}", flat.width, flat.height);
         }
 
         Ok(Some(flat))
@@ -289,87 +324,52 @@ fn load_flat(
     }
 }
 
+fn load_flat(
+    instrument: Instrument,
+    subframe_rect: &Option<Subframe>,
+    scale_factor: u32,
+    focal_mechanism_motor_count: u16,
+) -> Result<Option<Image>> {
+    load_calibration_file(
+        instrument,
+        CalFileType::FlatField,
+        subframe_rect,
+        scale_factor,
+        focal_mechanism_motor_count,
+        ResizeFilter::Lanczos3,
+    )
+}
+
 fn load_inpaint_mask(
     instrument: Instrument,
     subframe_rect: &Option<Subframe>,
     scale_factor: u32,
-) -> Result<Option<ImageBuffer>> {
-    if calibfile::instrument_has_calibration_file_type(
+    focal_mechanism_motor_count: u16,
+) -> Result<Option<Image>> {
+    load_calibration_file(
         instrument,
-        crate::enums::CalFileType::InpaintMask,
-    ) {
-        let mut inpaint_mask = inpaintmask::load_mask(instrument)?;
-
-        if let Some(rect) = &subframe_rect {
-            inpaint_mask = inpaint_mask.get_subframe(
-                (rect.start_sample - 1) / scale_factor as usize,
-                (rect.start_line - 1) / scale_factor as usize,
-                rect.width / scale_factor as usize,
-                rect.height / scale_factor as usize,
-            )?;
-
-            info!(
-                "Inpaint mask cropped to {}x{}",
-                inpaint_mask.width, inpaint_mask.height
-            );
-        }
-
-        // TODO: Downsample
-
-        Ok(Some(inpaint_mask))
-    } else {
-        Ok(None)
-    }
+        CalFileType::InpaintMask,
+        subframe_rect,
+        scale_factor,
+        focal_mechanism_motor_count,
+        ResizeFilter::Nearest,
+    )
 }
 
 fn load_alpha_mask(
     instrument: Instrument,
     subframe_rect: &Option<Subframe>,
     scale_factor: u32,
-) -> Result<Option<ImageBuffer>> {
-    if calibfile::instrument_has_calibration_file_type(instrument, crate::enums::CalFileType::Mask)
-    {
-        let alpha_mask_path = calibfile::get_calibration_file_for_instrument(
-            instrument,
-            crate::enums::CalFileType::Mask,
-        )?
-        .to_string();
-
-        // TODO: Get rid of all the -scalefactor- stuff in the calibration files
-        let adjusted_file = alpha_mask_path.replace("-scalefactor-", "sf1");
-
-        let mut alpha_mask = load_image(adjusted_file)?;
-
-        if scale_factor > 1 {
-            info!("Applying downscale factor of {}", scale_factor);
-            let d_w = alpha_mask.width / scale_factor as usize;
-            let d_h = alpha_mask.height / scale_factor as usize;
-            info!(
-                "Downscaling mask file to {}x{} (raw image dimensions: {}x{})",
-                d_w, d_h, alpha_mask.width, alpha_mask.height
-            );
-
-            alpha_mask.resize_to_with_filter(d_w, d_h, sciimg::resize::ResizeFilter::Nearest)?;
-        }
-
-        if let Some(rect) = &subframe_rect {
-            alpha_mask.crop(
-                (rect.start_sample - 1) / scale_factor as usize,
-                (rect.start_line - 1) / scale_factor as usize,
-                rect.width / scale_factor as usize,
-                rect.height / scale_factor as usize,
-            );
-
-            info!(
-                "Alpha mask cropped to {}x{}",
-                alpha_mask.width, alpha_mask.height
-            );
-        }
-
-        Ok(Some(alpha_mask.get_band(0).to_owned()))
-    } else {
-        Ok(None)
-    }
+    focal_mechanism_motor_count: u16,
+) -> Result<Option<Image>> {
+    load_calibration_file(
+        instrument,
+        CalFileType::Mask,
+        subframe_rect,
+        scale_factor,
+        focal_mechanism_motor_count,
+        ResizeFilter::Nearest,
+    )
 }
 
 fn load_lut(instrument: Instrument) -> Result<Option<LookUpTable>> {
@@ -433,6 +433,12 @@ pub fn apply_basic_calibration_surface(
         1
     };
 
+    let focal_mechanism_motor_count = if let Some(md) = raw.metadata.as_surface() {
+        md.focus_mechanism_motor_count.unwrap_or_default()
+    } else {
+        0
+    };
+
     // We give the options for individual instruments to define an expected set of subframing if that subframing is generally
     // excluded from the NASA metadata.
     if subframe_rect.is_none()
@@ -462,23 +468,38 @@ pub fn apply_basic_calibration_surface(
     ///////////
     // Open Inpaint
     ///////////
-    let mut flat = load_flat(raw.instrument, &subframe_rect, scale_factor)?;
+    let mut flat = load_flat(
+        raw.instrument,
+        &subframe_rect,
+        scale_factor,
+        focal_mechanism_motor_count,
+    )?;
 
     ///////////
     // Open Flat
     ///////////
-    let inpaint_mask = load_inpaint_mask(raw.instrument, &subframe_rect, scale_factor)?;
+    let inpaint_mask = load_inpaint_mask(
+        raw.instrument,
+        &subframe_rect,
+        scale_factor,
+        focal_mechanism_motor_count,
+    )?;
 
     ///////////
     // Open Alpha Mask
     ///////////
-    let alpha_mask = load_alpha_mask(raw.instrument, &subframe_rect, scale_factor)?;
+    let alpha_mask = load_alpha_mask(
+        raw.instrument,
+        &subframe_rect,
+        scale_factor,
+        focal_mechanism_motor_count,
+    )?;
 
     // Apply inpaint fix to flat before we apply the flat to the image.
     if let Some(mask) = &inpaint_mask
         && let Some(flat) = &mut flat
     {
-        flat.apply_inpaint_fix_with_mask(mask)?;
+        flat.apply_inpaint_fix(mask.get_band(0));
     }
 
     ///////////
@@ -501,7 +522,7 @@ pub fn apply_basic_calibration_surface(
         && let Some(alpha_mask) = &alpha_mask
     {
         info!("Applying alpha mask...");
-        raw.apply_alpha(alpha_mask);
+        raw.apply_alpha(alpha_mask.get_band(0));
         raw.image.set_using_alpha(true);
     }
 
@@ -559,7 +580,7 @@ pub fn apply_basic_calibration_surface(
     // // Apply inpainting
     if let Some(mask) = &inpaint_mask {
         info!("Inpainting...");
-        raw.apply_inpaint_fix_with_mask(mask)?;
+        raw.apply_inpaint_fix_with_mask(mask.get_band(0))?;
     }
 
     info!("Applying color weights...");

@@ -140,6 +140,8 @@ impl MetadataConvert for ImageRecord {
                 drive: self.drive,
                 camera_model_component_list: self.camera_model_component_list.clone(),
                 attitude: self.attitude,
+                focal_length: None,
+                focus_mechanism_motor_count: None,
             }),
             mosaic: None,
         }

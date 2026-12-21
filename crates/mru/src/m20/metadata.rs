@@ -162,128 +162,13 @@ impl MetadataConvert for ImageRecord {
                 drive: self.drive.parse::<u32>().ok(),
                 camera_model_component_list: self.camera.camera_model_component_list.clone(),
                 attitude: self.attitude,
+                focal_length: None,
+                focus_mechanism_motor_count: None,
             }),
             mosaic: None,
         }
     }
 }
-
-/*
-impl ImageMetadata for ImageRecord {
-    fn get_date_received(&self) -> DateTime<Utc> {
-        self.date_received
-    }
-
-    fn get_xyz(&self) -> Option<Vec<f64>> {
-        self.extended.xyz.as_ref().cloned()
-    }
-
-    fn get_dimension(&self) -> Option<Vec<f64>> {
-        self.extended.dimension.as_ref().cloned()
-    }
-
-    fn get_sample_type(&self) -> String {
-        self.sample_type.clone()
-    }
-
-    fn get_link(&self) -> String {
-        self.image_files.full_res.clone()
-    }
-
-    fn get_credit(&self) -> String {
-        self.credit.clone()
-    }
-
-    fn get_sol(&self) -> u32 {
-        self.sol
-    }
-
-    fn get_imageid(&self) -> String {
-        self.imageid.clone()
-    }
-
-    fn get_caption(&self) -> String {
-        self.caption.clone()
-    }
-
-    fn get_date_taken_utc(&self) -> DateTime<Utc> {
-        self.date_taken_utc
-    }
-
-    fn get_date_taken_mars(&self) -> Option<String> {
-        Some(self.date_taken_mars.clone())
-    }
-
-    fn get_subframe_rect(&self) -> Option<Vec<f64>> {
-        self.extended.subframe_rect.as_ref().cloned()
-    }
-
-    fn get_scale_factor(&self) -> u32 {
-        if self.extended.scale_factor == "UNK" {
-            return 1;
-        }
-
-        let sf = self.extended.scale_factor.parse::<u32>();
-        sf.unwrap_or(1)
-    }
-
-    fn get_instrument(&self) -> String {
-        self.camera.instrument.clone()
-    }
-
-    fn get_filter_name(&self) -> Option<String> {
-        Some(self.camera.filter_name.clone())
-    }
-
-    fn get_camera_vector(&self) -> Option<Vec<f64>> {
-        self.camera.camera_vector.clone()
-    }
-
-    fn get_camera_model_component_list(&self) -> Cahvore {
-        self.camera.camera_model_component_list.clone()
-    }
-
-    fn get_camera_position(&self) -> Option<Vec<f64>> {
-        self.camera.camera_position.clone()
-    }
-
-    fn get_camera_model_type(&self) -> Option<String> {
-        Some(self.camera.camera_model_type.clone())
-    }
-
-    fn get_site(&self) -> Option<u32> {
-        Some(self.site)
-    }
-
-    fn get_drive(&self) -> Option<u32> {
-        self.drive.parse::<u32>().ok()
-    }
-
-    fn get_mast_az(&self) -> Option<f64> {
-        self.extended.mast_az.parse::<f64>().ok()
-    }
-
-    fn get_mast_el(&self) -> Option<f64> {
-        self.extended.mast_el.parse::<f64>().ok()
-    }
-
-    fn get_sclk(&self) -> Option<f64> {
-        self.extended.sclk.parse::<f64>().ok()
-    }
-
-    fn is_thumbnail(&self) -> bool {
-        self.sample_type == "Thumbnail"
-    }
-
-    fn get_remote_image_url(&self) -> String {
-        self.image_files.full_res.clone()
-    }
-
-    fn get_attitude(&self) -> Option<Quaternion> {
-        self.attitude
-    }
-}
-     */
 
 pub fn load_metadata_file(file_path: String) -> Result<Metadata> {
     vprintln!("Loading metadata file from {}", file_path);
