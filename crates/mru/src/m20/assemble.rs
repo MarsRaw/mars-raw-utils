@@ -1,5 +1,8 @@
 use anyhow::{Result, anyhow};
-use sciimg::{enums::ImageMode, image};
+use sciimg::{
+    enums::ImageMode,
+    image::{self, NormalizeImage, SaveImage},
+};
 
 use crate::{marsimage::MarsImage, metadata::Subframe};
 

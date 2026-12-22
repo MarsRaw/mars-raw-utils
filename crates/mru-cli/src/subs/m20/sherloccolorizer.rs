@@ -2,7 +2,7 @@ use crate::subs::runnable::RunnableSubcommand;
 use anyhow::Result;
 use clap::Parser;
 use mru::marsimage::MarsImage;
-use sciimg::prelude::*;
+use sciimg::{image::SaveImage, prelude::*};
 use std::process;
 
 pb_create_spinner!();

@@ -2,11 +2,13 @@ use crate::subs::runnable::RunnableSubcommand;
 use anyhow::Result;
 use anyhow::anyhow;
 use clap::Parser;
-use mru::enums::DownsampleScale;
+
 use mru::marsimage::MarsImage;
 use mru::stereomesh::Vertex;
 use mru::stereomesh::{StereoMeshOptions, find_xyz_points};
 
+use sciimg::image::DownsampleScale;
+use sciimg::image::SaveImage;
 use sciimg::path::{self, PathToStringExt};
 use sciimg::vector::Vector;
 use std::fs::File;
@@ -75,7 +77,7 @@ pub struct StereoMesh {
         short = 'D',
         help = "Downsample scale. 1 or a power of 2 from 2-8 "
     )]
-    downsample: Option<DownsampleScale>,
+    downsample: Option<usize>,
 
     #[arg(long, short = 'p', help = "Disable multithreaded processing")]
     no_multithreading: bool,
@@ -149,6 +151,11 @@ impl RunnableSubcommand for StereoMesh {
         let defaults = StereoMeshOptions::default();
         let left_metadata = MarsImage::load_image_metadata(&p0);
 
+        let downsample = match &self.downsample {
+            Some(downsample) => DownsampleScale::from_scalar(*downsample)?,
+            None => defaults.downsample,
+        };
+
         let xyz_raster = match find_xyz_points(
             &p0,
             &p1,
@@ -163,7 +170,7 @@ impl RunnableSubcommand for StereoMesh {
                 max_height_deviations: self
                     .max_height_deviations
                     .unwrap_or(defaults.max_height_deviations),
-                downsample: self.downsample.unwrap_or(defaults.downsample),
+                downsample,
                 linearize: !left_metadata.processing.linearized,
             }),
         ) {

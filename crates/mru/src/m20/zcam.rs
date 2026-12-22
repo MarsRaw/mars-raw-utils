@@ -11,6 +11,7 @@ use crate::{
     util,
 };
 
+use sciimg::image::NormalizeImage;
 use sciimg::prelude::*;
 
 use anyhow::Result;

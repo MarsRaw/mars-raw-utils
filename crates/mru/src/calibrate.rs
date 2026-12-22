@@ -5,7 +5,7 @@ use std::path::Path;
 use crate::{calprofile::CalProfile, enums::Instrument, marsimage::MarsImage, metadata, util};
 
 use anyhow::{Result, anyhow, bail};
-use sciimg::path;
+use sciimg::{image::SaveImage, path};
 // use sciimg::path;
 use stump::CompleteStatus;
 

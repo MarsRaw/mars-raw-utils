@@ -2,13 +2,15 @@ use crate::subs::runnable::RunnableSubcommand;
 use anyhow::Result;
 use anyhow::anyhow;
 use clap::Parser;
-use mru::enums::DownsampleScale;
+
 use mru::marsimage::MarsImage;
 use mru::stereomesh::Vertex;
 use mru::stereomesh::{StereoMeshOptions, find_xyz_points};
 
 use sciimg::drawable::Drawable;
 use sciimg::drawable::Point;
+use sciimg::image::DownsampleScale;
+use sciimg::image::SaveImage;
 use sciimg::path::PathToStringExt;
 use sciimg::prelude::*;
 use sciimg::vector::Vector;
@@ -86,7 +88,7 @@ pub struct OrrMap {
         short = 'D',
         help = "Downsample scale. 1 or a power of 2 from 2-8 "
     )]
-    downsample: Option<DownsampleScale>,
+    downsample: Option<usize>,
 }
 
 // So, to limit large anomolous spikes in the mesh, we will limit the length of any edge
@@ -158,7 +160,11 @@ impl RunnableSubcommand for OrrMap {
 
         let max_range = self.max_range.unwrap_or(defaults.far);
         let min_range = self.min_range.unwrap_or(defaults.near);
-        let downsample = self.downsample.unwrap_or(defaults.downsample);
+
+        let downsample = match &self.downsample {
+            Some(downsample) => DownsampleScale::from_scalar(*downsample)?,
+            None => defaults.downsample,
+        };
 
         let left_metadata = MarsImage::load_image_metadata(&p0);
 

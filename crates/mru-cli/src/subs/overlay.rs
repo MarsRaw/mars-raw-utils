@@ -1,6 +1,7 @@
 use crate::subs::runnable::RunnableSubcommand;
 use anyhow::{Result, anyhow, bail};
 use clap::Parser;
+use sciimg::image::SaveImage;
 use sciimg::path::PathToStringExt;
 use sciimg::{drawable::Drawable, image::Image};
 use std::path::PathBuf;

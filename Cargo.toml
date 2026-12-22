@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/mru", "crates/mru-cli"]
 
 [workspace.package]
-version = "0.10.0"
+version = "0.10.1"
 edition = "2024"
 license = "MIT"
 authors = ["Kevin M. Gill <apoapsys@gmail.com>"]
@@ -13,10 +13,10 @@ description = "Utilities for working with publicly available raw NASA robotic fl
 
 # MarsRaw Ecosystem
 mru = { path = "crates/mru" }
-sciimg = { git = "https://github.com/MarsRaw/sciimg.git", branch = "main", features = [
-    "rayon",
-] }
-#sciimg = { path = "../sciimg", features = ["rayon"] }
+#sciimg = { git = "https://github.com/MarsRaw/sciimg.git", branch = "main", features = [
+#    "rayon",
+#] }
+sciimg = { path = "../sciimg", features = ["rayon"] }
 stump = { git = "https://github.com/MarsRaw/stump.git" }
 vicar = { git = "https://github.com/MarsRaw/vicar-rs.git" }
 
@@ -56,10 +56,10 @@ too_many_arguments = "deny"
 wildcard_imports = "deny"
 todo = "deny"
 
-[profile.release]
-lto = "fat"
+#[profile.release]
+#lto = "fat"
 #debug = "line-tables-only"
-strip = "symbols" # Automatically strip symbols from the binary.
+#strip = "symbols" # Automatically strip symbols from the binary.
 #debug = 2
 
 [patch.crates-io]

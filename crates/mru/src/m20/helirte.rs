@@ -7,6 +7,7 @@ use crate::{
 };
 
 use anyhow::Result;
+use sciimg::image::NormalizeImage;
 
 #[derive(Copy, Clone)]
 pub struct M20HeliRte {}

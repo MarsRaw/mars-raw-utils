@@ -7,7 +7,7 @@ use crate::{
     register_calibrator,
 };
 
-use sciimg::imagebuffer;
+use sciimg::{image::NormalizeImage, imagebuffer};
 
 use anyhow::Result;
 

@@ -2,6 +2,7 @@ use crate::subs::runnable::RunnableSubcommand;
 use anyhow::Result;
 use clap::Parser;
 use mru::util;
+use sciimg::image::SaveImage;
 use sciimg::path::PathToStringExt;
 use sciimg::{inpaint, prelude::*};
 use std::process;

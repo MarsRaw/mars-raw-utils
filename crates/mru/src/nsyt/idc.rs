@@ -8,7 +8,7 @@ use crate::{
 };
 
 use anyhow::Result;
-use sciimg::prelude::*;
+use sciimg::{image::NormalizeImage, prelude::*};
 
 #[derive(Copy, Clone)]
 pub struct NsytIdc {}

@@ -9,8 +9,8 @@ use crate::{
     register_calibrator,
 };
 
-use sciimg::camera::cahvore::linearity;
 use sciimg::path;
+use sciimg::{camera::cahvore::linearity, image::NormalizeImage};
 
 use anyhow::{Result, anyhow};
 

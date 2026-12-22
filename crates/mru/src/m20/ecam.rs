@@ -13,7 +13,11 @@ use crate::{
     register_calibrator,
 };
 use anyhow::{Error, Result, anyhow};
-use sciimg::{camera::cahvore::linearity, image::Image, path};
+use sciimg::{
+    camera::cahvore::linearity,
+    image::{Image, NormalizeImage, ResizableImage},
+    path,
+};
 
 #[derive(Copy, Clone)]
 pub struct M20EECam {}

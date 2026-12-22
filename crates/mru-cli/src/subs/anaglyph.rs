@@ -5,6 +5,7 @@ use clap::Parser;
 use mru::anaglyph;
 use mru::enums::Eye;
 use mru::marsimage::MarsImage;
+use sciimg::image::SaveImage;
 use sciimg::path::PathToStringExt;
 use sciimg::{drawable::Drawable, prelude::*, vector::Vector};
 use std::process;

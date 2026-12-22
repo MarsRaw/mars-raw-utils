@@ -14,7 +14,7 @@ use mru::{
         polar::{self, PolarView, Pole},
     },
 };
-use sciimg::path::PathToStringExt;
+use sciimg::{image::SaveImage, path::PathToStringExt};
 use stump;
 
 pb_create_spinner!();

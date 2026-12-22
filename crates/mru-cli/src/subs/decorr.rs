@@ -10,6 +10,7 @@ use mru::min;
 use mru::util;
 use rayon::prelude::*;
 use sciimg::MinMax;
+use sciimg::image::SaveImage;
 use sciimg::lowpass;
 use sciimg::prelude::*;
 use std::path::PathBuf;

@@ -8,6 +8,7 @@ use crate::{
 };
 
 use anyhow::{Result, anyhow};
+use sciimg::image::NormalizeImage;
 
 #[derive(Copy, Clone)]
 pub struct MslMardi {}
