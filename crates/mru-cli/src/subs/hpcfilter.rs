@@ -3,7 +3,7 @@ use anyhow::Result;
 use clap::Parser;
 use mru::util;
 use rayon::prelude::*;
-use sciimg::prelude::*;
+use sciimg::{image::SaveImage, prelude::*};
 use std::process;
 
 pb_create!();

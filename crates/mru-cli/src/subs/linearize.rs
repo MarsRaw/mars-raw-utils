@@ -8,6 +8,7 @@ use mru::linearize::Extent;
 use mru::linearize::LevelOptions;
 use mru::marsimage::MarsImage;
 use mru::util;
+use sciimg::image::SaveImage;
 use sciimg::path::{self, PathToStringExt};
 use stump;
 

@@ -1,5 +1,3 @@
-// use rayon::prelude::*;
-
 use std::path::Path;
 
 use crate::{
@@ -15,7 +13,10 @@ use crate::{
 };
 
 use anyhow::{Result, anyhow, bail};
-use sciimg::{color, image::Image, path, resize::ResizeFilter};
+use sciimg::{
+    color, image::Image, image::NormalizeImage, image::ResizableImage, image::SaveImage, path,
+    resize::ResizeFilter,
+};
 use stump::CompleteStatus;
 
 pub struct CompleteContext {

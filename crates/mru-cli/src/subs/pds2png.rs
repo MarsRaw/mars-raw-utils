@@ -5,6 +5,7 @@ use cli_table::{Cell, Style, Table};
 use itertools::iproduct;
 use mru::util;
 use rayon::prelude::*;
+use sciimg::image::{NormalizeImage, SaveImage};
 use sciimg::prelude::*;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};

@@ -2,7 +2,12 @@ use std::process;
 
 use crate::util;
 
-use sciimg::{image, imagebuffer, lowpass, path, prelude::ImageMode, quality, stats};
+use sciimg::{
+    image::{self, SaveImage},
+    imagebuffer, lowpass, path,
+    prelude::ImageMode,
+    quality, stats,
+};
 
 use colored::Colorize;
 

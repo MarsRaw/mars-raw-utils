@@ -1,6 +1,5 @@
 use std::path::Path;
 
-use crate::enums::DownsampleScale;
 use crate::marsimage::MarsImage;
 use crate::stereo::model_for_image;
 use crate::stereo::resample_to_model;
@@ -9,6 +8,8 @@ use anyhow::anyhow;
 use rayon::prelude::*;
 use sciimg::camera::cahvore::Cahvore;
 use sciimg::camera::model::ImageCoordinate;
+use sciimg::image::DownsampleImage;
+use sciimg::image::DownsampleScale;
 use sciimg::integral::{ImageIntegral, Integral};
 use sciimg::path;
 use sciimg::vector::Vector;
@@ -329,8 +330,11 @@ pub fn find_xyz_points<P: AsRef<Path>>(
         None => &StereoMeshOptions::default(),
     };
 
-    let m0 = MarsImage::open(left_file_path)?.downsample(options.downsample)?;
-    let m1 = MarsImage::open(right_file_path)?.downsample(options.downsample)?;
+    let mut m0 = MarsImage::open(left_file_path)?;
+    m0.downsample(options.downsample)?;
+
+    let mut m1 = MarsImage::open(right_file_path)?;
+    m1.downsample(options.downsample)?;
 
     let kernel_size = options.kernel_size;
     let k_half = kernel_size / 2;

@@ -6,6 +6,8 @@ use mru::marsimage::MarsImage;
 use mru::range;
 use mru::range::RangeKind;
 use mru::range::StereoParams;
+use sciimg::image::NormalizeImage;
+use sciimg::image::SaveImage;
 use sciimg::path::{self, PathToStringExt};
 use std::process;
 use stump;

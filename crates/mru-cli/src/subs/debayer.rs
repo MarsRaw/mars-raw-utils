@@ -2,7 +2,7 @@ use crate::subs::runnable::RunnableSubcommand;
 use anyhow::Result;
 use clap::Parser;
 use mru::util;
-use sciimg::prelude::*;
+use sciimg::{image::SaveImage, prelude::*};
 use std::str::FromStr;
 
 pb_create!();

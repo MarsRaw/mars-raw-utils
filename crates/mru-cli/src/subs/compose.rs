@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 use anyhow::Result;
 use clap::Parser;
-use sciimg::image::Image;
+use sciimg::image::{Image, SaveImage};
 
 use anyhow::anyhow;
 

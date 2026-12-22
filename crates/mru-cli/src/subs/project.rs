@@ -23,6 +23,7 @@ use mru::util;
 use rayon::iter::IntoParallelRefIterator as _;
 use rayon::iter::ParallelIterator;
 use sciimg::camera::model::ImageCoordinate;
+use sciimg::image::SaveImage;
 use sciimg::path::PathToStringExt;
 use sciimg::vector::Vector;
 use stump;

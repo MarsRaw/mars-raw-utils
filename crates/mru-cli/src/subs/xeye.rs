@@ -5,6 +5,7 @@ use image::load_from_memory;
 use mru::marsimage::MarsImage;
 use sciimg::{
     drawable::{Drawable, Point},
+    image::{NormalizeImage, SaveImage},
     path::PathToStringExt,
     prelude::*,
     vector::Vector,

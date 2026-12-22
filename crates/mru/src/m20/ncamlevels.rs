@@ -1,7 +1,11 @@
 use crate::m20::assemble::NavcamTile;
 
 use anyhow::Result;
-use sciimg::{blur, image::Image, prelude::ImageBuffer};
+use sciimg::{
+    blur,
+    image::{Image, NormalizeImage},
+    prelude::ImageBuffer,
+};
 /*
 Standardized Scale Factor 1 Tile Ids:
 1   5   9  13

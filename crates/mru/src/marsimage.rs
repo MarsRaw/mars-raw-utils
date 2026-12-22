@@ -7,16 +7,17 @@ use sciimg::{
     debayer::DebayerMethod,
     drawable::Drawable,
     enums::ImageMode,
-    image::Image,
+    image::{DownsampleImage, DownsampleScale, Image, ResizableImage, SaveImage},
     imagebuffer::ImageBuffer,
     inpaint,
+    output::{self, OutputFormat},
     path::{self, PathToStringExt},
     resize::ResizeFilter,
 };
 
 use crate::{
     decompanding::LookUpTable,
-    enums::{self, DownsampleScale, Instrument},
+    enums::{self, Instrument},
     flatfield, inpaintmask,
     metadata::{
         Metadata,
@@ -201,30 +202,6 @@ impl MarsImage {
         }
     }
 
-    pub fn save<P: AsRef<Path>>(&self, to_file: P) -> Result<()> {
-        if let Err(why) = self.image.save(&to_file) {
-            return Err(anyhow!("File save failure: {:?}", why));
-        }
-        info!("Writing image buffer to file at {:?}", to_file.as_ref());
-        if path::parent_exists_and_writable(&to_file) {
-            if self.metadata.processing.history.is_empty() {
-                warn!("Saving MarsImage without history");
-            }
-
-            let mut md_to_save = self.metadata.clone();
-            md_to_save.processing.update_history();
-
-            util::save_image_json(to_file, &md_to_save, None)?;
-            info!("File saved.");
-            Ok(())
-        } else {
-            Err(Error::msg(format!(
-                "Parent does not exist or cannot be written: {}",
-                path::get_parent(to_file)
-            )))
-        }
-    }
-
     pub fn apply_weight(&mut self, r_scalar: f32, g_scalar: f32, b_scalar: f32) {
         self.image.apply_weight_on_band(r_scalar, 0);
         self.image.apply_weight_on_band(g_scalar, 1);
@@ -360,52 +337,6 @@ impl MarsImage {
         self.image.to_mono();
     }
 
-    // Resize image to an arbitrary size
-    pub fn resize_to(&mut self, to_width: usize, to_height: usize) -> Result<()> {
-        self.resize_to_with_filter(to_width, to_height, ResizeFilter::Lanczos3)
-    }
-
-    // Resize image to an arbitrary size
-    pub fn resize_to_with_filter(
-        &mut self,
-        to_width: usize,
-        to_height: usize,
-        filter: ResizeFilter,
-    ) -> Result<()> {
-        self.image
-            .resize_to_with_filter(to_width, to_height, filter)
-    }
-
-    pub fn downsample(&self, factor: DownsampleScale) -> Result<MarsImage> {
-        self.downsample_with_filter(factor, ResizeFilter::Lanczos3)
-    }
-
-    // Downsample given a power-of-2 ratio
-    pub fn downsample_with_filter(
-        &self,
-        factor: DownsampleScale,
-        filter: ResizeFilter,
-    ) -> Result<MarsImage> {
-        if factor == DownsampleScale::ScaleFactor1 {
-            return Ok(self.clone());
-        }
-        let d_w = self.image.width / factor.scalar();
-        let d_h = self.image.height / factor.scalar();
-
-        let mut smaller = self.clone();
-        smaller.resize_to_with_filter(d_w, d_h, filter)?;
-
-        let mut md = match smaller.metadata.as_surface() {
-            Some(md) => md.clone(),
-            None => return Err(anyhow!("Invalid metadata attached to surface image")),
-        };
-        md.scale_factor *= factor.scalar() as u32;
-
-        smaller.metadata.mission = Surface(md);
-
-        Ok(smaller)
-    }
-
     /// Creates a grayscale copy
     pub fn to_grayscale(&self) -> Result<Self> {
         let mut new_mars_image = self.clone();
@@ -491,5 +422,78 @@ impl MarsImage {
         self.metadata
             .as_surface()
             .map(|rover_metadata| rover_metadata.camera_model_component_list.clone())
+    }
+}
+
+impl DownsampleImage for MarsImage {
+    fn downsample(&mut self, factor: DownsampleScale) -> Result<()> {
+        self.downsample_with_filter(factor, ResizeFilter::Lanczos3)
+    }
+
+    // Downsample given a power-of-2 ratio
+    fn downsample_with_filter(
+        &mut self,
+        factor: DownsampleScale,
+        filter: ResizeFilter,
+    ) -> Result<()> {
+        self.image.downsample_with_filter(factor, filter)?;
+
+        let mut md = match self.metadata.as_surface() {
+            Some(md) => md.clone(),
+            None => return Err(anyhow!("Invalid metadata attached to surface image")),
+        };
+        md.scale_factor *= factor.scalar() as u32;
+
+        self.metadata.mission = Surface(md);
+
+        Ok(())
+    }
+}
+
+impl ResizableImage for MarsImage {
+    fn resize_to(&mut self, to_width: usize, to_height: usize) -> Result<()> {
+        self.resize_to_with_filter(to_width, to_height, ResizeFilter::Lanczos3)
+    }
+
+    // Resize image to an arbitrary size
+    fn resize_to_with_filter(
+        &mut self,
+        to_width: usize,
+        to_height: usize,
+        filter: ResizeFilter,
+    ) -> Result<()> {
+        self.image
+            .resize_to_with_filter(to_width, to_height, filter)
+    }
+}
+
+impl SaveImage for MarsImage {
+    fn save<P: AsRef<Path>>(&self, to_file: P) -> Result<()> {
+        match output::get_default_output_format() {
+            Ok(format) => self.save_with_format(to_file, format),
+            Err(why) => Err(why),
+        }
+    }
+
+    fn save_with_format<P: AsRef<Path>>(&self, to_file: P, format: OutputFormat) -> Result<()> {
+        self.image.save_with_format(&to_file, format)?;
+        info!("Writing image buffer to file at {:?}", to_file.as_ref());
+        if path::parent_exists_and_writable(&to_file) {
+            if self.metadata.processing.history.is_empty() {
+                warn!("Saving MarsImage without history");
+            }
+
+            let mut md_to_save = self.metadata.clone();
+            md_to_save.processing.update_history();
+
+            util::save_image_json(to_file, &md_to_save, None)?;
+            info!("File saved.");
+            Ok(())
+        } else {
+            Err(Error::msg(format!(
+                "Parent does not exist or cannot be written: {}",
+                path::get_parent(to_file)
+            )))
+        }
     }
 }

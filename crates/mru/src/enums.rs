@@ -1,4 +1,4 @@
-use anyhow::{Result, anyhow};
+use anyhow::Result;
 use clap::ValueEnum;
 use serde::{Deserialize, Serialize};
 use std::str::FromStr;
@@ -166,42 +166,4 @@ pub enum VerticalPerspective {
     #[default]
     Ground,
     GroundAngle,
-}
-
-// Controlled image downscaling
-#[derive(Debug, Copy, Clone, PartialEq, Eq, Default, ValueEnum)]
-pub enum DownsampleScale {
-    #[default]
-    #[value(name = "1")]
-    ScaleFactor1,
-
-    #[value(name = "2")]
-    ScaleFactor2,
-
-    #[value(name = "4")]
-    ScaleFactor4,
-
-    #[value(name = "8")]
-    ScaleFactor8,
-}
-
-impl DownsampleScale {
-    pub fn scalar(&self) -> usize {
-        match self {
-            Self::ScaleFactor1 => 1,
-            Self::ScaleFactor2 => 2,
-            Self::ScaleFactor4 => 4,
-            Self::ScaleFactor8 => 8,
-        }
-    }
-
-    pub fn from_num(num: u32) -> Result<DownsampleScale> {
-        match num {
-            1 => Ok(DownsampleScale::ScaleFactor1),
-            2 => Ok(DownsampleScale::ScaleFactor2),
-            4 => Ok(DownsampleScale::ScaleFactor4),
-            8 => Ok(DownsampleScale::ScaleFactor8),
-            _ => Err(anyhow!("Invalid scale factor: {}", num)),
-        }
-    }
 }

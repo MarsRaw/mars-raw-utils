@@ -2,6 +2,7 @@
 
 use anyhow::{Result, anyhow, bail};
 use gif;
+use sciimg::image::NormalizeImage;
 use sciimg::{enums::ImageMode, image, imagebuffer, lowpass, path};
 use std::fs::File;
 use std::path::Path;

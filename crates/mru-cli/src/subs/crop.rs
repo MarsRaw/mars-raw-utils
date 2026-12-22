@@ -2,7 +2,7 @@ use crate::subs::runnable::RunnableSubcommand;
 use anyhow::Result;
 use clap::Parser;
 use mru::{marsimage::MarsImage, util};
-use sciimg::path::PathToStringExt;
+use sciimg::{image::SaveImage, path::PathToStringExt};
 use std::process;
 pb_create!();
 
