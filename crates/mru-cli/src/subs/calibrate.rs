@@ -1,6 +1,5 @@
 use itertools::Itertools;
-use mru::calibrate::CompleteContext;
-use mru::calibrate::get_calibrator_names;
+use mru::calibrate::get_calibrator_name_with_instrument_enums;
 use mru::calibrate::process_input_file_with_profiles;
 use mru::calprofile::CalProfile;
 use mru::calprofile::load_calibration_profile;
@@ -82,9 +81,12 @@ pub struct Calibrate {
 impl RunnableSubcommand for Calibrate {
     async fn run(&self) -> Result<()> {
         if self.list_instruments {
-            get_calibrator_names().iter().sorted().for_each(|n| {
-                println!("{}", n);
-            });
+            get_calibrator_name_with_instrument_enums()
+                .into_iter()
+                .sorted_by(|a, b| a.0.cmp(&b.0))
+                .for_each(|n| {
+                    println!("{} ({:?})", n.0, n.1);
+                });
             return Ok(());
         }
 
@@ -187,26 +189,24 @@ impl RunnableSubcommand for Calibrate {
 
         pb_set_print_and_length!(in_files.len() * profiles.len());
 
-        let on_complete = |input_file: &str, result: CompleteContext| {
-            pb_println!(format_complete(
-                &format!(
-                    "{} ({})",
-                    path::basename(input_file),
-                    result.cal_context.filename_suffix
-                ),
-                result.status,
-            ));
-
-            pb_inc!();
-        };
-
         in_files.par_iter().try_for_each(|input_file| {
             if !path::file_exists(input_file) {
                 print_fail(&format!("Error: File not found: {}", input_file));
                 process::exit(1);
             }
 
-            process_input_file_with_profiles(input_file, false, &profiles, on_complete)
+            process_input_file_with_profiles(input_file, false, &profiles, |input_file, result| {
+                pb_println!(format_complete(
+                    &format!(
+                        "{} ({})",
+                        path::basename(input_file),
+                        result.cal_context.filename_suffix
+                    ),
+                    result.status,
+                ));
+
+                pb_inc!();
+            })
         })?;
 
         Ok(())

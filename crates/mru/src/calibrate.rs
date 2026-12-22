@@ -111,8 +111,15 @@ pub fn get_calibrator_names() -> Vec<String> {
         .collect()
 }
 
-pub fn process_input_file_with_profiles<F: Fn(&str, CompleteContext)>(
-    input_file: &str,
+pub fn get_calibrator_name_with_instrument_enums() -> Vec<(String, Instrument)> {
+    inventory::iter::<Calibrator>
+        .into_iter()
+        .map(|c| (c.name.to_owned(), c.instrument))
+        .collect()
+}
+
+pub fn process_input_file_with_profiles<P: AsRef<Path>, F: Fn(&P, CompleteContext)>(
+    input_file: &P,
     only_new: bool,
     cal_profiles: &[CalProfile],
     on_cal_complete: F,
@@ -173,12 +180,21 @@ type DynCalibration = Box<dyn Calibration>;
 
 pub struct Calibrator {
     pub name: &'static str,
+    pub instrument: Instrument,
     pub make: fn() -> DynCalibration,
 }
 
 impl Calibrator {
-    pub const fn new(name: &'static str, make: fn() -> DynCalibration) -> Self {
-        Calibrator { name, make }
+    pub const fn new(
+        name: &'static str,
+        instrument: Instrument,
+        make: fn() -> DynCalibration,
+    ) -> Self {
+        Calibrator {
+            name,
+            instrument,
+            make,
+        }
     }
 }
 
@@ -186,9 +202,9 @@ inventory::collect!(Calibrator);
 
 #[macro_export]
 macro_rules! register_calibrator {
-    ($name:expr, $calibrator:ident) => {
+    ($name:expr, $instrument:expr, $calibrator:ident) => {
         inventory::submit! {
-            $crate::calibrate::Calibrator::new($name, || Box::new($calibrator{}))
+            $crate::calibrate::Calibrator::new($name, $instrument, || Box::new($calibrator{}))
         }
     };
 }
@@ -288,8 +304,7 @@ fn load_calibration_file(
     resize_filter: ResizeFilter,
 ) -> Result<Option<Image>> {
     if calibfile::instrument_has_calibration_file_type(instrument, file_type) {
-        let flat_path =
-            calibfile::get_calibration_file_for_instrument(instrument, file_type)?.to_string();
+        let flat_path = calibfile::get_calibration_file_for_instrument(instrument, file_type)?;
 
         let modded_filename =
             apply_filename_substitutions(scale_factor, focal_mechanism_motor_count, &flat_path);
@@ -707,7 +722,7 @@ macro_rules! _basic_calibrator_inner {
                 )
             }
         }
-        $crate::register_calibrator!($name, $struct_name);
+        $crate::register_calibrator!($name, $instrument, $struct_name);
     };
 }
 
