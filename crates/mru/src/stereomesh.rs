@@ -2,6 +2,7 @@ use std::path::Path;
 
 use crate::marsimage::MarsImage;
 use crate::stereo::model_for_image;
+use crate::stereo::rectify_models;
 use crate::stereo::resample_to_model;
 use anyhow::Result;
 use anyhow::anyhow;
@@ -357,39 +358,10 @@ pub fn find_xyz_points<P: AsRef<Path>>(
     };
 
     let (left_model, right_model, left_img, right_img) = if options.linearize {
-        let left_linearized_model = cahv0.linearize(
-            m0.image.width,
-            m0.image.height,
-            m0.image.width,
-            m0.image.height,
-        )?;
-
-        let right_linearized_model = cahv1.linearize(
-            m1.image.width,
-            m1.image.height,
-            m1.image.width,
-            m1.image.height,
-        )?;
-
-        let rect_l = resample_to_model(
-            &m0,
-            left_linearized_model.clone(),
-            m0.image.width,
-            m0.image.height,
-        )?;
-        let rect_r = resample_to_model(
-            &m1,
-            right_linearized_model.clone(),
-            m0.image.width,
-            m0.image.height,
-        )?;
-
-        (
-            left_linearized_model,
-            right_linearized_model,
-            rect_l,
-            rect_r,
-        )
+        let pair = rectify_models(&cahv0, &cahv1, m0.image.width, m0.image.height)?;
+        let rect_l = resample_to_model(&m0, pair.left.clone(), m0.image.width, m0.image.height)?;
+        let rect_r = resample_to_model(&m1, pair.right.clone(), m0.image.width, m0.image.height)?;
+        (pair.left, pair.right, rect_l, rect_r)
     } else {
         (cahv0, cahv1, m0, m1)
     };
