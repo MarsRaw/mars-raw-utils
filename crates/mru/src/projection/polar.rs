@@ -9,7 +9,7 @@ use sciimg::{
         model::{ImageCoordinate, LookVector},
     },
     drawable::{Drawable, Point},
-    image::Image,
+    image::{DownsampleImage, DownsampleScale, Image},
     quaternion::Quaternion,
     vector::Vector,
 };
@@ -143,6 +143,7 @@ impl MapExtent for PolarMapExtent {
             options.max_edge_length_polar,
             options.polar_view,
             options.projection,
+            options.downsample.unwrap_or_default(),
         )
     }
 }
@@ -289,7 +290,7 @@ impl PolarMapExtent {
 
         let scale_factor = img.get_scale_factor();
         let model = match img.get_cahvor() {
-            Some(model) => model.scale(scale_factor as f64, scale_factor as f64),
+            Some(model) => model,
             None => bail!("Error: Invalid or missing camera model"),
         };
 
@@ -335,6 +336,7 @@ impl PolarMapExtent {
         max_edge_length: usize,
         view: PolarView,
         projection: ProjectionCont,
+        downsample: DownsampleScale,
     ) -> Result<PolarMapExtent> {
         let mut extent = PolarMapExtent::default();
 
@@ -358,10 +360,14 @@ impl PolarMapExtent {
         extent.max_edge_length = max_edge_length;
 
         input_files.iter().try_for_each(|input_file| {
-            let img = match MarsImage::open(input_file) {
+            let mut img = match MarsImage::open(input_file) {
                 Ok(img) => img,
                 Err(why) => bail!("Failed to open file {}: {:?}", input_file, why),
             };
+
+            if downsample != DownsampleScale::ScaleFactor1 {
+                img.downsample(downsample)?;
+            }
 
             let map_extent =
                 PolarMapExtent::determine_map_extent(&img, quat, pole, extent.radial_map)?;

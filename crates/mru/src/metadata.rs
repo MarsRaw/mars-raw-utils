@@ -229,6 +229,7 @@ pub struct CylindricalProjectionParameters {
     pub azimuth_rotation: f64,
     pub vertical_perspective: Perspective,
     pub mono: bool,
+    pub downsample: Option<usize>,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, Copy, Default)]
@@ -257,6 +258,7 @@ pub struct PolarProjectionParameters {
     pub azimuth_rotation: f64,
     pub vertical_perspective: Perspective,
     pub mono: bool,
+    pub downsample: Option<usize>,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, Copy)]

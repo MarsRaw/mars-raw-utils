@@ -23,6 +23,7 @@ use mru::util;
 use rayon::iter::IntoParallelRefIterator as _;
 use rayon::iter::ParallelIterator;
 use sciimg::camera::model::ImageCoordinate;
+use sciimg::image::DownsampleScale;
 use sciimg::image::SaveImage;
 use sciimg::path::PathToStringExt;
 use sciimg::vector::Vector;
@@ -91,6 +92,13 @@ pub struct Project {
 
     #[arg(long, short = 'm', help = "Render in monochrome")]
     mono: bool,
+
+    #[arg(
+        long,
+        short = 'D',
+        help = "Downsample scale. 1 or a power of 2 from 2-8 "
+    )]
+    downsample: Option<usize>,
 }
 
 fn mast_azimuth_from_metadata(image: &MarsImage) -> Result<f64> {
@@ -136,6 +144,7 @@ fn project_image(
     initial_origin: Option<Vector>,
     map_extent: Option<ExtentCont>,
     perspective: VerticalPerspective,
+    downsample: DownsampleScale,
 ) -> Result<()> {
     let file_suffix = match &projection {
         Projection::Equirectangular
@@ -172,6 +181,7 @@ fn project_image(
         initial_origin,
         map_extent,
         mono,
+        downsample: Some(downsample),
         ..Default::default()
     };
 
@@ -207,6 +217,7 @@ fn project_image(
                 transparent,
                 azimuth_rotation,
                 vertical_perspective: Perspective::from_vertical_perspective(perspective),
+                downsample: Some(downsample.scalar()),
                 mono,
             })
         }
@@ -235,6 +246,7 @@ fn project_image(
                 transparent,
                 azimuth_rotation,
                 vertical_perspective: Perspective::from_vertical_perspective(perspective),
+                downsample: Some(downsample.scalar()),
                 mono,
             })
         }
@@ -273,6 +285,8 @@ impl RunnableSubcommand for Project {
         let max_radius = self.distance.unwrap_or(25.0);
         let projection = self.projection.unwrap_or(Projection::Equirectangular);
 
+        let downsample = DownsampleScale::from_scalar(self.downsample.unwrap_or(1))?;
+
         let polar_view = match self.perspective.unwrap_or_default() {
             VerticalPerspective::Sky => PolarView::Sky {
                 max_zenith_deg: self.max_zenith_angle.unwrap_or(90.0),
@@ -306,6 +320,7 @@ impl RunnableSubcommand for Project {
                 initial_origin,
                 map_extent: None,
                 mono: self.mono,
+                downsample: Some(downsample),
                 ..Default::default()
             })?)
         } else {
@@ -326,6 +341,7 @@ impl RunnableSubcommand for Project {
                 initial_origin,
                 map_ext,
                 self.perspective.unwrap_or_default(),
+                downsample,
             )
             .map_err(|why| anyhow!("Error reprojecting image: {:?}", why))
         })?;

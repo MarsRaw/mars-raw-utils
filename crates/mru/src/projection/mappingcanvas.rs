@@ -2,7 +2,7 @@ use anyhow::{Result, anyhow};
 use sciimg::{
     camera::{cahvore::Cahvore, model::ImageCoordinate},
     drawable::Point,
-    image::Image,
+    image::{DownsampleImage, DownsampleScale, Image},
     quaternion::Quaternion,
     vector::Vector,
 };
@@ -62,15 +62,21 @@ pub fn project_file_to_canvas<Mc: MappingCanvas + ?Sized>(
     // Canvas will be mono if user requested mono but not anaglyph (anaglyph forces multichannel on cylindrical)
     let canvas_is_mono = canvas.mono();
 
-    let img = match inputs_are_mono {
+    let mut img = match inputs_are_mono {
         true => MarsImage::open(input_file)?.to_grayscale()?,
         false => MarsImage::open(input_file)?,
     };
 
+    if let Some(downsample) = options.downsample
+        && downsample != DownsampleScale::ScaleFactor1
+    {
+        img.downsample(downsample)?;
+    }
+
     let subframe = img.get_subframe_region();
     let scale_factor = img.get_scale_factor();
 
-    let mut input_model = match img.get_cahvor() {
+    let input_model = match img.get_cahvor() {
         Some(input_model) => input_model,
         None => return Err(anyhow!("CAHVOR not found for image, cannot continue")),
     };
@@ -85,7 +91,7 @@ pub fn project_file_to_canvas<Mc: MappingCanvas + ?Sized>(
         Eye::DontCare
     };
 
-    input_model = input_model.scale(scale_factor as f64, scale_factor as f64);
+    // input_model = input_model.scale(scale_factor as f64, scale_factor as f64);
 
     let (band_0, band_1, band_2) = match inputs_are_mono {
         true => (

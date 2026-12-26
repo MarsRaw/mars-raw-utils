@@ -14,7 +14,10 @@ use mru::{
         polar::{self, PolarView, Pole},
     },
 };
-use sciimg::{image::SaveImage, path::PathToStringExt};
+use sciimg::{
+    image::{DownsampleScale, SaveImage},
+    path::PathToStringExt,
+};
 use stump;
 
 pb_create_spinner!();
@@ -110,6 +113,13 @@ pub struct Composite {
 
     #[arg(long, short = 'm', help = "Render in monochrome")]
     mono: bool,
+
+    #[arg(
+        long,
+        short = 'D',
+        help = "Downsample scale. 1 or a power of 2 from 2-8 "
+    )]
+    downsample: Option<usize>,
 }
 
 impl RunnableSubcommand for Composite {
@@ -124,6 +134,8 @@ impl RunnableSubcommand for Composite {
         let size = self.size.unwrap_or(2048);
         let max_radius = self.distance.unwrap_or(25.0);
         let projection = self.projection.unwrap_or(Projection::Equirectangular);
+
+        let downsample = DownsampleScale::from_scalar(self.downsample.unwrap_or(1))?;
 
         let polar_view = match self.perspective.unwrap_or_default() {
             VerticalPerspective::Sky => PolarView::Sky {
@@ -152,6 +164,7 @@ impl RunnableSubcommand for Composite {
             grid_azimuth_step: self.grid_azimuth_step.unwrap_or(10),
             grid_elevation_step: self.grid_elevation_step.unwrap_or(10),
             mono: self.mono,
+            downsample: Some(downsample),
             ..Default::default()
         };
 
@@ -185,6 +198,7 @@ impl RunnableSubcommand for Composite {
                         self.perspective.unwrap_or_default(),
                     ),
                     mono: self.mono,
+                    downsample: self.downsample,
                 })
             }
             _ => {
@@ -212,6 +226,7 @@ impl RunnableSubcommand for Composite {
                         self.perspective.unwrap_or_default(),
                     ),
                     mono: self.mono,
+                    downsample: self.downsample,
                 })
             }
         };

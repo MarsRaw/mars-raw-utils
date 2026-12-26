@@ -7,7 +7,11 @@ use crate::{
     },
 };
 use anyhow::Result;
-use sciimg::{image::Image, quaternion::Quaternion, vector::Vector};
+use sciimg::{
+    image::{DownsampleScale, Image},
+    quaternion::Quaternion,
+    vector::Vector,
+};
 
 #[derive(Debug, Clone, Copy)]
 pub enum ProjectionCont {
@@ -69,6 +73,7 @@ pub struct CompositeOptions {
     pub initial_origin: Option<Vector>,
     pub map_extent: Option<ExtentCont>,
     pub mono: bool,
+    pub downsample: Option<DownsampleScale>,
 }
 
 impl Default for CompositeOptions {
@@ -88,6 +93,7 @@ impl Default for CompositeOptions {
             initial_origin: Default::default(),
             map_extent: None,
             mono: false,
+            downsample: None,
         }
     }
 }
