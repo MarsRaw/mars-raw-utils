@@ -1,9 +1,11 @@
 use std::path::Path;
 
 use crate::{
-    calibfile,
-    calprofile::CalProfile,
-    decompanding::{self, LookUpTable},
+    calibration::{
+        calibfile,
+        decompanding::{self, LookUpTable},
+        profile::CalProfile,
+    },
     enums::{CalFileType, Instrument},
     marsimage::MarsImage,
     memcache::load_image,
@@ -204,7 +206,7 @@ inventory::collect!(Calibrator);
 macro_rules! register_calibrator {
     ($name:expr, $instrument:expr, $calibrator:ident) => {
         inventory::submit! {
-            $crate::calibrate::Calibrator::new($name, $instrument, || Box::new($calibrator{}))
+            $crate::calibration::calibrate::Calibrator::new($name, $instrument, || Box::new($calibrator{}))
         }
     };
 }
@@ -404,7 +406,7 @@ fn load_lut(instrument: Instrument) -> Result<Option<LookUpTable>> {
 /// ```
 /// use mru::{
 ///     basic_calibrator,
-///     calibrate::{AutoSubframe, InstrumentRequirements},
+///     calibration::calibrate::{AutoSubframe, InstrumentRequirements},
 ///     enums::Instrument,
 /// };
 /// basic_calibrator!(
@@ -702,7 +704,7 @@ macro_rules! _basic_calibrator_inner {
     ($struct_name:ident, $name:expr,  $instrument:path, $requirements:expr) => {
         pub struct $struct_name {}
 
-        impl $crate::calibrate::Calibration for $struct_name {
+        impl $crate::calibration::calibrate::Calibration for $struct_name {
             fn accepts_instrument(&self, instrument: Instrument) -> bool {
                 matches!(instrument, $instrument)
             }
@@ -710,15 +712,17 @@ macro_rules! _basic_calibrator_inner {
             fn process_file(
                 &self,
                 raw_input: &$crate::marsimage::MarsImage,
-                cal_context: &$crate::calprofile::CalProfile,
-            ) -> anyhow::Result<$crate::calibrate::CompleteContext> {
-                $crate::calibrate::cal_ok(
+                cal_context: &$crate::calibration::profile::CalProfile,
+            ) -> anyhow::Result<$crate::calibration::calibrate::CompleteContext> {
+                $crate::calibration::calibrate::cal_ok(
                     cal_context,
-                    Some($crate::calibrate::apply_basic_calibration_surface(
-                        raw_input,
-                        cal_context,
-                        &$requirements,
-                    )?),
+                    Some(
+                        $crate::calibration::calibrate::apply_basic_calibration_surface(
+                            raw_input,
+                            cal_context,
+                            &$requirements,
+                        )?,
+                    ),
                 )
             }
         }
@@ -782,7 +786,7 @@ macro_rules! bias_determinate {
 #[macro_export]
 macro_rules! auto_subframe {
     ($start_line:expr, $start_sample:expr) => {
-        Some($crate::calibrate::AutoSubframe {
+        Some($crate::calibration::calibrate::AutoSubframe {
             start_line: $start_line,
             start_sample: $start_sample,
         })

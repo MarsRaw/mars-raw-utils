@@ -1,5 +1,6 @@
+use crate::constants;
+use crate::remote::json;
 use crate::serializers::as_df_doy;
-use crate::{constants, jsonfetch};
 use anyhow::{Result, anyhow};
 use chrono::{DateTime, FixedOffset};
 use serde::{Deserialize, Serialize};
@@ -30,7 +31,7 @@ fn parse_json(raw_json: &str) -> Result<Vec<DsnEvent>> {
 }
 
 pub async fn fetch_dsn_events() -> Result<Vec<DsnEvent>> {
-    let req = jsonfetch::JsonFetcher::new(constants::url::MARS_RELAY_DSN_EVENTS)?;
+    let req = json::JsonFetcher::new(constants::url::MARS_RELAY_DSN_EVENTS)?;
 
     let response_string = match req.fetch_str().await {
         Ok(response_string) => response_string,

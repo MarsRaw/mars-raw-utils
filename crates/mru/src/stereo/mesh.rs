@@ -1,9 +1,9 @@
 use std::path::Path;
 
 use crate::marsimage::MarsImage;
-use crate::stereo::model_for_image;
-use crate::stereo::rectify_models;
-use crate::stereo::resample_to_model;
+use crate::stereo::shared::model_for_image;
+use crate::stereo::shared::rectify_models;
+use crate::stereo::shared::resample_to_model;
 use anyhow::Result;
 use anyhow::anyhow;
 use rayon::prelude::*;

@@ -1,8 +1,8 @@
 use itertools::Itertools;
-use mru::calibrate::get_calibrator_name_with_instrument_enums;
-use mru::calibrate::process_input_file_with_profiles;
-use mru::calprofile::CalProfile;
-use mru::calprofile::load_calibration_profile;
+use mru::calibration::calibrate::get_calibrator_name_with_instrument_enums;
+use mru::calibration::calibrate::process_input_file_with_profiles;
+use mru::calibration::profile::CalProfile;
+use mru::calibration::profile::load_calibration_profile;
 use mru::constants;
 use sciimg::debayer::DebayerMethod;
 use sciimg::path::{self, PathToStringExt};

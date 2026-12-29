@@ -11,23 +11,14 @@ extern crate stump;
 /// Routines for creating stereo anaglyph images
 pub mod anaglyph;
 
-/// Support for calibration file loading
-pub mod calibfile;
-
-/// Calibration entrypoint
-pub mod calibrate;
-
-/// Support for calibration specification profiles
-pub mod calprofile;
+/// Support for calibration activities
+pub mod calibration;
 
 /// Image linearization and mosaic compositing
 pub mod composite;
 
 /// Constant values
 pub mod constants;
-
-/// Pixel value decompanding/decompression
-pub mod decompanding;
 
 /// Image color channel decorrelation
 pub mod decorr;
@@ -41,26 +32,17 @@ pub mod diffgif;
 /// Basic enumerations
 pub mod enums;
 
-/// Image flat field processing
-pub mod flatfield;
-
 /// Focus stack processing
 pub mod focusmerge;
-
-/// Remote data retrieval via HTTP
-pub mod httpfetch;
 
 /// Extensions to `RgbImage` to support Mars mission image data
 pub mod marsimage;
 
-/// Image inpainting
-pub mod inpaintmask;
-
 /// Instrument hash map
 pub mod instrumentmap;
 
-/// JSON API interactions
-pub mod jsonfetch;
+/// Support for HTTP-based requests
+pub mod remote;
 
 /// Routines for Mars2020 Perseverance/Ingenuity processing
 pub mod m20;
@@ -95,23 +77,13 @@ pub mod remotequery;
 /// A simple file cache for calibration files that would otherwise need to be loaded repeatedly in batch operations.
 pub mod memcache;
 
-/// Procedures for working with calibration data
-pub mod caldata;
-
 /// Retrieval of orbiter overpasses
-pub mod passes;
-
-pub mod dsnevents;
-
-pub mod dsnstatus;
+pub mod dsn;
 
 pub mod location;
 
 /// A collection of serde de/serializers for various types
 pub mod serializers;
-
-// Procedures for support stereo processing
-pub mod stereo;
 
 // Container for handling expected subframes
 pub mod subframing;
@@ -119,7 +91,5 @@ pub mod subframing;
 // Linearize lens distortion based on CAHVORE camera model
 pub mod linearize;
 
-// Stereo range from a left/right pair of CAHVORE-modeled images.
-pub mod range;
-
-pub mod stereomesh;
+// Stereo products from a left/right pair of CAHVORE-modeled images.
+pub mod stereo;

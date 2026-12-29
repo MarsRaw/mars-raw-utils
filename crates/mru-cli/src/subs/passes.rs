@@ -3,8 +3,8 @@ use anyhow::Result;
 use chrono::Utc;
 use clap::Parser;
 use cli_table::{Cell, Style, Table};
+use mru::dsn::passes::fetch_passes;
 use mru::enums::Mission;
-use mru::passes::fetch_passes;
 use mru::time::get_lmst;
 
 #[derive(Parser)]

@@ -1,7 +1,7 @@
 use anyhow::Result;
 use clap::Parser;
 
-use mru::caldata;
+use mru::calibration::caldata;
 
 use crate::subs::runnable::RunnableSubcommand;
 

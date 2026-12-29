@@ -1,4 +1,4 @@
-use crate::{basic_calibrator, calibrate::InstrumentRequirements, enums::Instrument};
+use crate::{basic_calibrator, calibration::calibrate::InstrumentRequirements, enums::Instrument};
 
 basic_calibrator!(
     "Mars2020 CacheCam",

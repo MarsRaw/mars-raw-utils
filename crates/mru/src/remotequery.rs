@@ -1,7 +1,7 @@
 use crate::enums::Mission;
-use crate::httpfetch;
 use crate::instrumentmap::InstrumentMap;
 use crate::metadata::{Metadata, MissionMetadata};
+use crate::remote::http;
 use crate::util::save_image_json;
 use crate::{constants, util};
 use anyhow::Result;
@@ -109,7 +109,7 @@ pub async fn fetch_image(
         format!("{}{}", constants::url::NASA_RAW_HOST_URL, image_url)
     };
 
-    let image_data = match httpfetch::simple_fetch_bin(&full_url).await {
+    let image_data = match http::simple_fetch_bin(&full_url).await {
         Ok(image_data) => image_data,
         Err(why) => return Err(FetchError::WriteError(format!("Write Error: {:?}", why))),
     };

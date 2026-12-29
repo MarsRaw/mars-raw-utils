@@ -1,4 +1,4 @@
-use mru::calibfile;
+use mru::calibration::calibfile;
 
 #[test]
 fn test_load_caldata_mapping_file() {

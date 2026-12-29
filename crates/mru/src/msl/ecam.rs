@@ -1,6 +1,6 @@
 use crate::{
-    auto_subframe, basic_calibrator, calibrate::InstrumentRequirements, calibration_overrides,
-    enums::Instrument, metadata::MissionMetadata,
+    auto_subframe, basic_calibrator, calibration::calibrate::InstrumentRequirements,
+    calibration_overrides, enums::Instrument, metadata::MissionMetadata,
 };
 
 use sciimg::camera::cahvore::linearity;

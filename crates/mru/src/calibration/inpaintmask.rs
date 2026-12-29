@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use crate::{calibfile, constants, enums, memcache};
+use crate::{calibration::calibfile, constants, enums, memcache};
 
 use sciimg::{imagebuffer::ImageBuffer, path};
 

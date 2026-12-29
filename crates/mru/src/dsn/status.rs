@@ -1,8 +1,9 @@
 use anyhow::{Result, anyhow};
 use chrono::{DateTime, Utc};
 
+use crate::constants;
+use crate::remote::http;
 use crate::serializers::{as_f32, as_i32, as_i64};
-use crate::{constants, httpfetch};
 use chrono::serde::ts_milliseconds;
 use quick_xml::de::from_str;
 use serde::{Deserialize, Serialize};
@@ -292,7 +293,7 @@ fn parse_dsn_status_xml(raw_xml: &str) -> Result<Dsn> {
 }
 
 pub async fn fetch_dsn_status() -> Result<Dsn> {
-    let req = httpfetch::HttpFetcher::new(constants::url::DSN_STATUS)?;
+    let req = http::HttpFetcher::new(constants::url::DSN_STATUS)?;
 
     let response_string = match req.into_string().await {
         Ok(response_string) => response_string.text,
@@ -310,7 +311,7 @@ fn parse_dsn_config_xml(raw_xml: &str) -> Result<DsnConfig> {
 }
 
 pub async fn fetch_dsn_config() -> Result<DsnConfig> {
-    let req = httpfetch::HttpFetcher::new(constants::url::DSN_CONFIG)?;
+    let req = http::HttpFetcher::new(constants::url::DSN_CONFIG)?;
 
     let response_string = match req.into_string().await {
         Ok(response_string) => response_string.text,

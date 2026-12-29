@@ -2,10 +2,10 @@ use crate::subs::runnable::RunnableSubcommand;
 use anyhow::{Result, anyhow};
 use clap::Parser;
 
-use mru::dsnstatus::{
-    self, Dish as DsnDish, DishHashMap, DownSignal,
+use mru::dsn::status::{
+    Dish as DsnDish, DishHashMap, DownSignal,
     DsnItem::{Dish, Other, Station},
-    SpacecraftHashMap, Station as DsnStation, Target, UpSignal,
+    SpacecraftHashMap, Station as DsnStation, Target, UpSignal, fetch_dsn_config, fetch_dsn_status,
 };
 use num_format::{Locale, ToFormattedString};
 
@@ -164,12 +164,12 @@ pub struct DsnStatus {}
 
 impl RunnableSubcommand for DsnStatus {
     async fn run(&self) -> Result<()> {
-        let dsn = match dsnstatus::fetch_dsn_status().await {
+        let dsn = match fetch_dsn_status().await {
             Ok(dsn) => dsn,
             Err(why) => return Err(anyhow!("Failed to fetch DSN status: {:?}", why)),
         };
 
-        let dsn_config = match dsnstatus::fetch_dsn_config().await {
+        let dsn_config = match fetch_dsn_config().await {
             Ok(dsn_config) => dsn_config,
             Err(why) => return Err(anyhow!("Failed to retrieve DSN config: {:?}", why)),
         };

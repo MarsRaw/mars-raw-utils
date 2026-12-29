@@ -1,6 +1,6 @@
 use crate::{
     auto_subframe, basic_calibrator, bias_determinate,
-    calibrate::InstrumentRequirements,
+    calibration::calibrate::InstrumentRequirements,
     calibration_overrides,
     enums::Instrument,
     metadata::MissionMetadata::{self, Surface},

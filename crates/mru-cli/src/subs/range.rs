@@ -3,9 +3,9 @@ use anyhow::Result;
 use anyhow::anyhow;
 use clap::Parser;
 use mru::marsimage::MarsImage;
-use mru::range;
-use mru::range::RangeKind;
-use mru::range::StereoParams;
+use mru::stereo::range::RangeKind;
+use mru::stereo::range::StereoParams;
+use mru::stereo::range::compute_stereo_range;
 use sciimg::image::NormalizeImage;
 use sciimg::image::SaveImage;
 use sciimg::path::{self, PathToStringExt};
@@ -76,7 +76,7 @@ impl RunnableSubcommand for Range {
         let left_img = MarsImage::open(&left_image_path)?;
         let right_img = MarsImage::open(&right_image_path)?;
 
-        let range_model = match range::compute_stereo_range(
+        let range_model = match compute_stereo_range(
             &left_img,
             &right_img,
             &StereoParams {

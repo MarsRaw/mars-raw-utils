@@ -1,4 +1,4 @@
-use mru::passes;
+use mru::dsn::passes;
 
 #[tokio::test]
 async fn test_fetch() {

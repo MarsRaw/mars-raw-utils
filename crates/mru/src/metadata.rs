@@ -5,7 +5,7 @@ use crate::serializers::{
 };
 
 use chrono::{DateTime, Utc};
-use sciimg::prelude::*;
+use sciimg::camera::cahvore::Cahvore;
 use sciimg::quaternion::Quaternion;
 use sciimg::vector::Vector;
 use serde::{Deserialize, Serialize};

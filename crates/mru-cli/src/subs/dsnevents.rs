@@ -3,7 +3,7 @@ use anyhow::Result;
 use chrono::Utc;
 use clap::Parser;
 use cli_table::{Cell, Style, Table};
-use mru::dsnevents::fetch_dsn_events;
+use mru::dsn::events::fetch_dsn_events;
 
 #[derive(Parser)]
 #[command(author, version, about = "Retrieve DSN event information", long_about = None)]

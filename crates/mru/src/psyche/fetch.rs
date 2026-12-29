@@ -1,9 +1,9 @@
 use crate::constants;
 use crate::instrumentmap::InstrumentMap;
-use crate::jsonfetch;
 use crate::metadata::Metadata;
 use crate::metadata::MetadataConvert;
 use crate::psyche::metadata::PsycheApiResults;
+use crate::remote::json;
 use crate::remotequery;
 use crate::remotequery::FetchError;
 use crate::util::{stringvec, stringvec_b};
@@ -53,7 +53,7 @@ async fn submit_query(query: &remotequery::RemoteQuery) -> Result<String> {
 
     let uri = constants::url::PSYCHE_RAW_WEBSERVICE_URL;
 
-    let mut req = jsonfetch::JsonFetcher::new(uri)?;
+    let mut req = json::JsonFetcher::new(uri)?;
 
     for p in params {
         req.param(p[0].as_str(), p[1].as_str());

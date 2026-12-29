@@ -1,4 +1,4 @@
-use sciimg::prelude::*;
+use sciimg::{enums::ImageMode, image::Image};
 
 pub fn decorrelation_stretch(image: &mut Image) {
     let mut r_sum = 0.0;

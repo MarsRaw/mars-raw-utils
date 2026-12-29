@@ -4,8 +4,8 @@ use anyhow::anyhow;
 use clap::Parser;
 
 use mru::marsimage::MarsImage;
-use mru::stereomesh::Vertex;
-use mru::stereomesh::{StereoMeshOptions, find_xyz_points};
+use mru::stereo::mesh::Vertex;
+use mru::stereo::mesh::{StereoMeshOptions, find_xyz_points};
 
 use sciimg::image::DownsampleScale;
 use sciimg::image::SaveImage;

@@ -1,9 +1,9 @@
-use mru::jsonfetch;
+use mru::remote::json;
 
 #[allow(dead_code)]
 #[ignore]
 async fn test_json_fetch() {
-    let jf = jsonfetch::JsonFetcher::new("http://echo.jsontest.com/key/value/one/two").unwrap();
+    let jf = json::JsonFetcher::new("http://echo.jsontest.com/key/value/one/two").unwrap();
     let res = jf.fetch().await.unwrap();
     assert_eq!(res["one"], "two");
     assert_eq!(res["key"], "value");
@@ -12,7 +12,7 @@ async fn test_json_fetch() {
 #[allow(dead_code)]
 #[ignore]
 async fn test_json_fetch_with_params() {
-    let mut jf = jsonfetch::JsonFetcher::new("http://validate.jsontest.com/").unwrap();
+    let mut jf = json::JsonFetcher::new("http://validate.jsontest.com/").unwrap();
     jf.param("json", "{\"foo\":\"bar\"}");
     let res = jf.fetch().await.unwrap();
     assert_eq!(res["object_or_array"], "object");

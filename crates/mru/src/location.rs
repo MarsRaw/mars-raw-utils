@@ -1,4 +1,4 @@
-use crate::jsonfetch;
+use crate::remote::json;
 use anyhow::{Result, anyhow};
 use serde::{Deserialize, Serialize};
 
@@ -48,7 +48,7 @@ fn parse_waypoints(raw_json: &str) -> Result<WaypointsCurrent> {
 }
 
 pub async fn fetch_waypoints(url: &str) -> Result<Vec<Location>> {
-    let req = jsonfetch::JsonFetcher::new(url)
+    let req = json::JsonFetcher::new(url)
         .map_err(|why| anyhow!("Error: Failed to create json fetch container: {:?}", why))?;
 
     let raw_json = match req.fetch_str().await {

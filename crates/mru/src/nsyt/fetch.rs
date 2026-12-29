@@ -1,9 +1,9 @@
 use crate::constants;
 use crate::instrumentmap::InstrumentMap;
-use crate::jsonfetch;
 use crate::metadata::Metadata;
 use crate::metadata::MetadataConvert;
 use crate::nsyt::metadata::NsytApiResults;
+use crate::remote::json;
 use crate::remotequery;
 use crate::remotequery::FetchError;
 use crate::util::{stringvec, stringvec_b};
@@ -86,7 +86,7 @@ async fn submit_query(query: &remotequery::RemoteQuery) -> Result<String> {
 
     let uri = constants::url::NSYT_RAW_WEBSERVICE_URL;
 
-    if let Ok(mut req) = jsonfetch::JsonFetcher::new(uri) {
+    if let Ok(mut req) = json::JsonFetcher::new(uri) {
         for p in params {
             req.param(p[0].as_str(), p[1].as_str());
         }
@@ -185,7 +185,7 @@ impl remotequery::Fetch for NsytFetch {
     }
 
     async fn fetch_latest(&self) -> Result<Box<dyn remotequery::LatestData>, FetchError> {
-        let req = match jsonfetch::JsonFetcher::new(constants::url::NSYT_LATEST_WEBSERVICE_URL) {
+        let req = match json::JsonFetcher::new(constants::url::NSYT_LATEST_WEBSERVICE_URL) {
             Ok(req) => req,
             Err(why) => {
                 return Err(FetchError::ProgrammingError(f!(

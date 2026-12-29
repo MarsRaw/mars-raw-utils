@@ -1,4 +1,4 @@
-use crate::httpfetch;
+use crate::remote::http;
 use anyhow::Result;
 use dirs;
 use rayon::prelude::*;
@@ -75,7 +75,7 @@ pub fn parse_manifest_file_list(data: &str) -> Vec<String> {
 pub async fn fetch_remote_calibration_manifest_from(
     uri: &str,
 ) -> Result<Vec<String>, &'static str> {
-    if let Ok(data) = httpfetch::simple_fetch_text(uri).await {
+    if let Ok(data) = http::simple_fetch_text(uri).await {
         Ok(parse_manifest_file_list(&data))
     } else {
         Err("Failed to retrieve remote resource")
@@ -122,7 +122,7 @@ pub async fn fetch_and_save_file(
 
         let resource_url = get_calibration_file_remote_url(remote_file_uri);
 
-        match httpfetch::simple_fetch_bin(&resource_url).await {
+        match http::simple_fetch_bin(&resource_url).await {
             Ok(bytes_array) => {
                 vprintln!("Saving to {:?}", save_to);
 

@@ -1,9 +1,9 @@
 use crate::constants;
 use crate::instrumentmap::InstrumentMap;
-use crate::jsonfetch;
 use crate::m20::metadata::M20ApiResults;
 use crate::metadata::Metadata;
 use crate::metadata::MetadataConvert;
+use crate::remote::json;
 use crate::remotequery;
 use crate::remotequery::FetchError;
 use crate::util::{stringvec, stringvec_b};
@@ -102,7 +102,7 @@ async fn submit_query(query: &remotequery::RemoteQuery) -> Result<String> {
 
     let uri = constants::url::M20_RAW_WEBSERVICE_URL;
 
-    let mut req = jsonfetch::JsonFetcher::new(uri)?;
+    let mut req = json::JsonFetcher::new(uri)?;
 
     for p in params {
         req.param(p[0].as_str(), p[1].as_str());
@@ -200,7 +200,7 @@ impl remotequery::Fetch for M20Fetch {
     }
 
     async fn fetch_latest(&self) -> Result<Box<dyn remotequery::LatestData>, FetchError> {
-        let req = match jsonfetch::JsonFetcher::new(constants::url::M20_LATEST_WEBSERVICE_URL) {
+        let req = match json::JsonFetcher::new(constants::url::M20_LATEST_WEBSERVICE_URL) {
             Ok(req) => req,
             Err(why) => {
                 return Err(FetchError::ProgrammingError(f!(

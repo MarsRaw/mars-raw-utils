@@ -1,11 +1,14 @@
 use anyhow::Result;
 use anyhow::anyhow;
+use sciimg::camera::cahvore::Cahvore;
+use sciimg::camera::model::ImageCoordinate;
+use sciimg::image::Image;
+use sciimg::quaternion::Quaternion;
 use sciimg::vector::Vector;
-use sciimg::{prelude::*, quaternion::Quaternion};
 
 use crate::marsimage::MarsImage;
-use crate::stereo::build_map;
-use crate::stereo::model_for_image;
+use crate::stereo::shared::build_map;
+use crate::stereo::shared::model_for_image;
 
 /// What to do with the boresight when leveling.
 #[derive(Debug, Clone, Copy)]

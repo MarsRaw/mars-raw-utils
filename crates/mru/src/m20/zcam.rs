@@ -1,4 +1,4 @@
-use crate::calibrate::InstrumentRequirements;
+use crate::calibration::calibrate::InstrumentRequirements;
 use crate::metadata::MissionMetadata;
 use crate::{auto_subframe, basic_calibrator, calibration_overrides};
 use crate::{enums::Instrument, util};

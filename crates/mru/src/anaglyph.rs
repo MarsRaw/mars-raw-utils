@@ -1,6 +1,7 @@
 use sciimg::{
+    camera::{cahvore::Cahvore, model::ImageCoordinate},
     drawable::{Drawable, Point},
-    prelude::*,
+    image::Image,
     vector::Vector,
 };
 

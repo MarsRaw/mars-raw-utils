@@ -1,5 +1,6 @@
 use crate::{
-    auto_subframe, basic_calibrator, calibrate::InstrumentRequirements, enums::Instrument,
+    auto_subframe, basic_calibrator, calibration::calibrate::InstrumentRequirements,
+    enums::Instrument,
 };
 
 basic_calibrator!(

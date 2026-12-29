@@ -1,5 +1,6 @@
+use crate::constants;
+use crate::remote::json;
 use crate::serializers::{as_df_doy, as_f32, as_f32_opt, as_u32};
-use crate::{constants, jsonfetch};
 use anyhow::{Result, anyhow};
 use chrono::{DateTime, FixedOffset};
 use serde::{Deserialize, Serialize};
@@ -66,7 +67,7 @@ fn parse_json(raw_json: &str) -> Result<Vec<Overflight>> {
 }
 
 pub async fn fetch_passes() -> Result<Vec<Overflight>> {
-    let req = jsonfetch::JsonFetcher::new(constants::url::MARS_RELAY_PASSES)?;
+    let req = json::JsonFetcher::new(constants::url::MARS_RELAY_PASSES)?;
 
     let response_string = match req.fetch_str().await {
         Ok(response_string) => response_string,

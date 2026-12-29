@@ -20,7 +20,7 @@ use sciimg::image::Image;
 use sciimg::integral::{Integral, remove_local_mean};
 
 use crate::marsimage::MarsImage;
-use crate::stereo::{model_for_image, rectify_models, resample_to_model};
+use crate::stereo::shared::{model_for_image, rectify_models, resample_to_model};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RangeKind {

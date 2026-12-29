@@ -1,6 +1,6 @@
 use crate::{
     auto_subframe_determinate, basic_calibrator,
-    calibrate::{AutoSubframe, InstrumentRequirements},
+    calibration::calibrate::{AutoSubframe, InstrumentRequirements},
     enums::Instrument,
     expected_subframing_determinate,
     subframing::{SubframeDownsample, SubframeTuple, center_sensor_subframe},

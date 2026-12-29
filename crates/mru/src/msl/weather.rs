@@ -1,5 +1,6 @@
+use crate::constants;
+use crate::remote::json;
 use crate::serializers::{as_df_date, as_f32, as_f32_opt, as_i32};
-use crate::{constants, jsonfetch};
 use anyhow::{Result, anyhow};
 use chrono::{DateTime, FixedOffset};
 use serde::{Deserialize, Serialize};
@@ -68,7 +69,7 @@ fn parse_json_data(raw_json: &str) -> Result<Vec<RemsSol>> {
 }
 
 pub async fn fetch_weather() -> Result<Vec<RemsSol>> {
-    let req = jsonfetch::JsonFetcher::new(constants::url::MSL_WEATHER_URL)?;
+    let req = json::JsonFetcher::new(constants::url::MSL_WEATHER_URL)?;
     let raw_json = req.fetch_str().await?;
 
     parse_json_data(&raw_json)

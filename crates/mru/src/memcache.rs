@@ -1,5 +1,6 @@
+use sciimg::image::Image;
+use sciimg::imagebuffer::ImageBuffer;
 use sciimg::path::PathToStringExt;
-use sciimg::prelude::*;
 use std::collections::HashMap;
 use std::fs;
 use std::path::Path;

@@ -1,4 +1,5 @@
-use mru::{caldata, httpfetch};
+use mru::calibration::caldata;
+use mru::remote::http;
 use sciimg::image::Image;
 use sciimg::path;
 use std::env;
@@ -81,7 +82,7 @@ async fn test_fetch_remote_calibration_resource() {
         assert_eq!(remote_url, remote_url_expected, "Unexpected remote URL");
 
         // Fetch the resource into an array of u8 (bytes)
-        let cal_file_bytes_result = httpfetch::simple_fetch_bin(&remote_url).await;
+        let cal_file_bytes_result = http::simple_fetch_bin(&remote_url).await;
         assert!(cal_file_bytes_result.is_ok());
         let cal_file_bytes = cal_file_bytes_result.expect("Failed to extract bytes");
 

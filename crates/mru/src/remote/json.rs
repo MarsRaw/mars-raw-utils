@@ -1,4 +1,4 @@
-use crate::httpfetch::HttpFetcher;
+use crate::remote::http::HttpFetcher;
 use anyhow::Result;
 use serde_json::Value;
 

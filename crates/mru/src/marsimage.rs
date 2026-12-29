@@ -16,9 +16,10 @@ use sciimg::{
 };
 
 use crate::{
-    decompanding::LookUpTable,
+    calibration::decompanding::LookUpTable,
+    calibration::flatfield,
+    calibration::inpaintmask,
     enums::{self, Instrument},
-    flatfield, inpaintmask,
     metadata::{
         Metadata,
         MissionMetadata::{self, Surface},

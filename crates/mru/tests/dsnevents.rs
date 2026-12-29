@@ -1,6 +1,6 @@
-use mru::dsnevents;
+use mru::dsn::events;
 
 #[tokio::test]
 async fn test_fetch() {
-    let _ = dsnevents::fetch_dsn_events().await.unwrap();
+    let _ = events::fetch_dsn_events().await.unwrap();
 }
